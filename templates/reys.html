@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% block title %}{{ r.raqam }}-рейс{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>{{ r.raqam }}-рейс <span class="mut small">{{ r.boshlanish|d }} — {{ r.tugash|d }}</span></h1></div></div>
+<div class="kpis">
+  <div class="kpi"><div class="l">Қўй сони</div><div class="v">{{ jami.soni|n }}</div></div>
+  <div class="kpi"><div class="l">Тоза кг (скидкали)</div><div class="v">{{ jami.kg|n(1) }}</div>
+    <div class="s">Тарозида: {{ jami.tarozi_kg|n(1) }}</div></div>
+  <div class="kpi"><div class="l">Суммаси</div><div class="v">{{ jami.summa|n }}</div></div>
+</div>
+<div class="card" id="sverka"><div class="ch"><h2>Сверка: келган ва сотилган жонлик</h2><span class="mut small">бош сони</span></div>
+  {% if sv %}<div id="ch-sv" style="margin-bottom:8px"></div>{% endif %}
+  {% include '_sverka.html' %}
+</div>
+<div class="grid2">
+<div class="card"><div class="ch"><h2>Товарлар бўйича</h2><span class="mut small">суммаси</span></div><div id="ch-tovar"></div></div>
+<div class="card p0"><div class="tbl"><table>
+  <thead><tr><th>Товар</th><th class="r">Сони</th><th class="r">Кг</th><th class="r">Ўртача нарх</th><th class="r">Суммаси</th></tr></thead>
+  <tbody>{% for t in tovarlar %}<tr><td>{{ t.tovar }}</td><td class="r">{{ t.soni|n }}</td><td class="r">{{ t.kg|n(1) }}</td>
+    <td class="r">{{ t.ortacha|n }}</td><td class="r">{{ t.summa|n }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+</div>
+{% for kun, g in kunlar.items() %}{% set rows = g.rows %}
+<h2>{{ kun }} <span class="mut small">{{ rows[0].sana|d }}</span></h2>
+<div class="tbl"><table>
+  <thead><tr><th>Клиент</th><th>Товар номи</th><th class="r">Сони</th><th class="r">Тарозида</th><th class="r">Тоза кг</th>
+    <th class="r">Нархи</th><th class="r">Суммаси</th><th>Изох</th><th></th></tr></thead>
+  <tbody>{% for x in rows %}
+    <tr><td><a href="{{ url_for('klient', kid=x.klient_id, p='10') }}">{{ x.klient }}</a></td><td>{{ x.tovar or '' }}</td>
+      <td class="r">{{ x.soni|n if x.soni }}</td><td class="r">{{ x.tarozi_kg|n(1) if x.tarozi_kg }}</td><td class="r">{{ x.kg|n(1) }}</td>
+      <td class="r">{{ x.narx|n }}</td><td class="r">{{ x.summa|n }}</td><td class="small">{{ x.izoh or '' }}</td>
+      <td><a class="small" href="{{ url_for('yozuv_tahrir', yid=x.id) }}">✎</a></td></tr>
+  {% endfor %}</tbody>
+  <tfoot><tr><td>Жами</td><td></td><td class="r">{{ g.soni|n }}</td><td></td>
+    <td class="r">{{ g.kg|n(1) }}</td><td></td><td class="r">{{ g.summa|n }}</td><td colspan="2"></td></tr></tfoot>
+</table></div>
+{% endfor %}
+<form method="post" action="{{ url_for('reys_ochir', raqam=r.raqam) }}" style="margin-top:20px"
+      onsubmit="return confirm('{{ r.raqam }}-рейснинг ҳамма савдолари базадан ўчирилсинми?')">
+  <button class="btn red">Рейсни ўчириш</button>
+</form>
+<script>
+{% if sv %}KChart.bars(document.getElementById('ch-sv'), {labels: {{ sv|map(attribute='tur')|list|tojson }}, height: 200,
+  series: [{name: 'Келди', values: {{ sv|map(attribute='kelgan_soni')|map('float')|list|tojson }}},
+           {name: 'Сотилди', values: {{ sv|map(attribute='sotilgan_soni')|map('float')|list|tojson }}}]});{% endif %}
+KChart.hbar(document.getElementById('ch-tovar'), {fmt: KChart.short, items: {{ tovarlar|map(attribute='tovar')|list|tojson }}.map((t, i) => ({label: t,
+  value: {{ tovarlar|map(attribute='summa')|map('float')|list|tojson }}[i], sub: KChart.full({{ tovarlar|map(attribute='kg')|map('float')|list|tojson }}[i]) + ' кг'}))});
+</script>
+{% endblock %}

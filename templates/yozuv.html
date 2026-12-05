@@ -1,0 +1,53 @@
+{% extends 'base.html' %}{% block title %}{{ 'Ёзувни таҳрирлаш' if yozuv else 'Қўлда ёзиш' }}{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>{{ 'Ёзувни таҳрирлаш' if yozuv else 'Қўлда ёзиш' }}</h1></div></div>
+{% if yozuv and yozuv.manba_turi in ('рейс','касса') %}
+<div class="warn">Бу ёзув <b>{{ yozuv.manba }}</b> дан юкланган.
+  {% if yozuv.manba_turi=='рейс' %}Рейс файли қайта юкланса, бу ўзгариш йўқолади — яхшиси рейс файлининг ўзида тузатиб, қайта юкланг.
+  {% else %}Касса файлида ҳам тузатинг, акс ҳолда кейинги юклашда эски қатор яна қўшилиши мумкин.{% endif %}</div>
+{% endif %}
+<div class="card">
+<form method="post" id="frm">
+  <div class="fl">
+    <label>Тури<select name="turi" id="turi" onchange="sw()">
+      {% for t in ['Савдо','Збой','Тўлов','Қолдиқ'] %}<option {{ 'selected' if f.turi==t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Сана<input type="date" name="sana" value="{{ f.sana }}" required></label>
+    <label>Клиент<input type="text" name="klient" value="{{ f.klient or '' }}" list="nomlar" required autocomplete="off" {{ 'autofocus' if not f.klient }}></label>
+  </div>
+  <datalist id="nomlar">{% for n in nomlar %}<option value="{{ n }}">{% endfor %}</datalist>
+  <datalist id="tovarlar">{% for n in tovarlar %}<option value="{{ n }}">{% endfor %}</datalist>
+  <div class="fl savdo" style="margin-top:12px">
+    <label>Товар номи<input type="text" name="tovar" value="{{ f.tovar or '' }}" list="tovarlar"></label>
+    <label>Сони<input type="text" name="soni" value="{{ f.soni|n(2) if f.soni }}" inputmode="decimal"></label>
+    <label>Олинган кг (тоза)<input type="text" name="kg" id="kg" value="{{ f.kg|n(3) if f.kg }}" inputmode="decimal" oninput="calc()"></label>
+    <label>Нархи (сўм)<input type="text" name="narx" id="narx" value="{{ f.narx|n if f.narx }}" inputmode="decimal" oninput="calc()"></label>
+    <label>Суммаси<input type="text" name="summa" id="summa" value="{{ f.summa|n if f.summa }}" inputmode="decimal"></label>
+    <label>Шу заҳоти тўлади<input type="text" name="tolangan_savdo" value="{{ f.tolangan_savdo|n if f.tolangan_savdo }}" inputmode="decimal"></label>
+  </div>
+  <div class="fl tolov" style="margin-top:12px">
+    <label>Тўлов суммаси<input type="text" name="tolangan" value="{{ f.tolangan|n if f.tolangan and f.turi=='Тўлов' }}" inputmode="decimal"></label>
+    <label>Тўлов тури<select name="tolov_turi">{% for t in TOLOV_TURLARI %}<option {{ 'selected' if f.tolov_turi==t }}>{{ t }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="fl" style="margin-top:12px">
+    <label>Изох<input type="text" name="izoh" value="{{ f.izoh or '' }}"></label>
+  </div>
+  {% if not yozuv %}<p><label class="small"><input type="checkbox" name="yangi_klient" value="1"> Рўйхатда йўқ бўлса — янги клиент сифатида қўш</label></p>{% endif %}
+  <p class="mut small">Нарх 1000 дан кичик ёзилса (масалан 120), минг сўм деб ҳисобланади: 120 000. Суммаси = кг × нарх ўзи ҳисобланади.</p>
+  <button class="btn">Сақлаш</button>
+  {% if not yozuv %}<button class="btn sec" name="keyingi" value="1">Сақлаш ва яна ёзиш</button>{% endif %}
+</form>
+</div>
+{% if yozuv %}
+<form method="post" action="{{ url_for('yozuv_ochir', yid=yozuv.id) }}" onsubmit="return confirm('Бу ёзув ўчирилсинми?')">
+  <input type="hidden" name="qaytish" value="{{ url_for('klient', kid=yozuv.klient_id, p='oy') }}">
+  <button class="btn red">Ёзувни ўчириш</button></form>
+{% endif %}
+<script>
+function num(v){v=(v||'').replace(/\s/g,'').replace(',','.');return parseFloat(v)}
+function calc(){let k=num(document.getElementById('kg').value),n=num(document.getElementById('narx').value);
+  if(n>0&&n<1000)n*=1000; if(k&&n)document.getElementById('summa').value=Math.round(k*n).toLocaleString('ru-RU')}
+function sw(){const t=document.getElementById('turi').value=='Тўлов';
+  document.querySelector('.savdo').style.display=t?'none':'';document.querySelector('.tolov').style.display=t?'':'none'}
+sw();
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+# Махфий созламалар (пароллар) — GitHub'га юкланмайди
+config.ini
+
+# Маълумотлар ва вақтинчалик файллар
+zaxira/
+yuklash_tmp/*
+!yuklash_tmp/.keep
+kurs.json
+*.log
+*.backup
+*.xlsx
+*.xls
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

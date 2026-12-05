@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% block title %}Клиентлар{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Клиентлар</h1></div></div>
+<div class="card row noprint" style="align-items:center">
+  <div class="search"><input type="search" id="qidir" placeholder="Клиент номини ёзинг..." oninput="filt()" autofocus></div>
+  <span class="seg">
+    <a href="?holat=Актив" class="{{ 'on' if holat=='Актив' }}">Актив</a>
+    <a href="?holat=Архив" class="{{ 'on' if holat=='Архив' }}">Архив</a>
+    <a href="?holat=hammasi" class="{{ 'on' if holat not in ('Актив','Архив') }}">Ҳаммаси</a></span>
+  <span class="sp" style="flex:1"></span>
+  <a class="btn sec" href="{{ url_for('eksport_klientlar') }}">⬇ Excel</a>
+  <button class="btn sec" onclick="window.print()">🖨 Чоп этиш</button>
+</div>
+<div class="tbl"><table id="t">
+  <thead><tr><th>№</th><th>Клиент</th><th>Ҳолат</th><th class="r">Олинган кг</th><th class="r">Суммаси</th>
+    <th class="r">Тўланган</th><th class="r">Қарз</th><th class="r">Қарз, $</th><th class="r">Охирги сана</th><th class="noprint"></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr data-n="{{ r.nomi|lower }}"><td class="mut">{{ loop.index }}</td>
+      <td><a href="{{ url_for('klient', kid=r.id, p='10') }}">{{ r.nomi }}</a>{% if r.telefon %} <span class="mut small">{{ r.telefon }}</span>{% endif %}</td>
+      <td>{% if r.holat=='Архив' %}<span class="tag arxiv">Архив</span>{% else %}<span class="tag">Актив</span>{% endif %}</td>
+      <td class="r">{{ r.kg|n(1) }}</td><td class="r">{{ r.summa|n }}</td><td class="r">{{ r.tolangan|n }}</td>
+      <td class="r {{ 'pos' if r.qarz > 0 else 'neg' }}"><b>{{ r.qarz|n }}</b></td><td class="r mut">{{ r.qarz|usd }}</td>
+      <td class="r mut">{{ r.oxirgi_sana|d }}</td>
+      <td class="noprint"><a class="small" href="{{ url_for('klient_tahrir', kid=r.id) }}">таҳрир</a></td></tr>
+  {% endfor %}</tbody>
+  <tfoot><tr><td></td><td>Жами ({{ rows|length }})</td><td></td><td class="r">{{ jami.kg|n(1) }}</td><td class="r">{{ jami.summa|n }}</td>
+    <td class="r">{{ jami.tolangan|n }}</td><td class="r">{{ jami.qarz|n }}</td><td class="r">{{ jami.qarz|usd }}</td><td></td><td class="noprint"></td></tr></tfoot>
+</table></div>
+<div class="card noprint" style="margin-top:14px">
+  <h2 style="margin-top:0">Янги клиент қўшиш</h2>
+  <form method="post" action="{{ url_for('klient_yangi') }}" class="row">
+    <label>Номи<input type="text" name="nomi" required></label>
+    <label>Телефон<input type="text" name="telefon"></label>
+    <button class="btn">Қўшиш</button>
+  </form>
+</div>
+<script>
+function filt(){const s=document.getElementById('qidir').value.toLowerCase().trim();
+ document.querySelectorAll('#t tbody tr').forEach(tr=>{tr.style.display=tr.dataset.n.includes(s)?'':'none'})}
+</script>
+{% endblock %}

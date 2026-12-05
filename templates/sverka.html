@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Сверка{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Сверка</h1><div class="sub">Ҳар бир рейсда келган жонлик билан сотилган жонликни солиштириш</div></div></div>
+{% if rows %}
+<div class="card"><div class="ch"><h2>Келди ва сотилди (бош)</h2><span class="mut small">рейслар бўйича</span></div><div id="ch-sv"></div></div>
+{% endif %}
+<div class="tbl"><table>
+  <thead><tr><th>Рейс</th><th>Сана</th><th class="r">Келди</th><th class="r">Сотилди</th><th class="r">Фарқ</th><th>Ҳолат</th><th>Турлар бўйича фарқ</th></tr></thead>
+  <tbody>{% for r in rows %}
+    {% set f = (r.kelgan or 0) - (r.sotilgan or 0) %}
+    <tr><td><a href="{{ url_for('reys', raqam=r.raqam) }}#sverka"><b>{{ r.raqam }}-рейс</b></a></td>
+      <td class="mut">{{ r.boshlanish|d }} — {{ r.tugash|d }}</td>
+      <td class="r">{{ r.kelgan|n }}</td><td class="r">{{ r.sotilgan|n }}</td><td class="r"><b>{{ f|n }}</b></td>
+      <td>{% if r.kelgan is none %}<span class="tag qoldiq">маълумот йўқ</span>
+        {% elif f|round(2) == 0 %}<span class="tag tolov">✓ тўғри</span>
+        {% elif f > 0 %}<span class="tag zboy">{{ f|n }} та қолди</span>
+        {% else %}<span class="tag" style="background:#fdeeee;color:#c8322f">{{ (-f)|n }} та ортиқ</span>{% endif %}</td>
+      <td class="small">{% for t in r.turlar or [] %}{% if t.f|round(2) != 0 %}<span style="margin-right:10px">{{ t.tur }}: <b class="{{ 'pos' if t.f < 0 else '' }}">{{ '+' if t.f > 0 }}{{ t.f|n }}</b></span>{% endif %}{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="7" class="mut">Ҳали рейс юкланмаган</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="mut small">Фарқ = келди − сотилди. Мусбат — сотилмай қолган (ёки ёзилмаган) жонлик, манфий — келгандан кўп сотилган.</p>
+<script>
+const SV = {{ chart|tojson }};
+if (SV.labels.length) KChart.bars(document.getElementById('ch-sv'), {labels: SV.labels, titles: SV.titles, height: 240,
+  series: [{name: 'Келди', values: SV.kelgan}, {name: 'Сотилди', values: SV.sotilgan}], onclick: i => location.href = '/reys/' + SV.labels[i] + '#sverka'});
+</script>
+{% endblock %}

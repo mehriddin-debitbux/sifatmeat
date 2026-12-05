@@ -1,0 +1,41 @@
+{% extends 'base.html' %}{% block title %}Текшириш{% endblock %}
+{% block body %}
+{% set nomi = {'reys':'Рейс файли','kassa':'Касса файли','kuy_optom':'«Куй оптом» файли (бошланғич юклаш)'}[p.turi] %}
+<div class="ph"><div><h1>Текшириш: {{ p.fayl }}</h1></div></div>
+<div class="kpis">
+  <div class="kpi"><div class="l">Файл тури</div><div class="v" style="font-size:17px">{{ nomi }}{% if p.turi=='reys' %} — {{ p.reys_raqam }}-рейс{% endif %}</div></div>
+  <div class="kpi"><div class="l">Базага қўшилади</div><div class="v">{{ natija.qoshildi }} та</div>
+    {% if natija.bor_edi %}<div class="s">{{ natija.bor_edi }} таси аввал ёзилган — қайта ёзилмайди</div>{% endif %}</div>
+  {% if natija.summa %}<div class="kpi"><div class="l">Савдо суммаси</div><div class="v">{{ natija.summa|n }}</div><div class="s">{{ natija.kg|n(1) }} кг</div></div>{% endif %}
+  {% if natija.tolangan %}<div class="kpi"><div class="l">Тўловлар</div><div class="v neg">{{ natija.tolangan|n }}</div></div>{% endif %}
+</div>
+{% for r in natija.almashtirilgan_reyslar %}
+  <div class="warn">{{ r.raqam }}-рейс базада бор ({{ r.qatorlar }} қатор, {{ r.summa|n }} сўм) — <b>алмаштирилади</b>.</div>
+{% endfor %}
+{% if natija.yangi_klientlar %}
+  <div class="warn"><b>Рўйхатда йўқ клиентлар — янги клиент бўлиб қўшилади:</b> {{ natija.yangi_klientlar|join(', ') }}<br>
+  <span class="small">Агар ном хато ёзилган бўлса, Excel'да тузатиб қайта юкланг ёки кейин «Клиентлар → таҳрир» орқали тўғри клиентга бирлаштиринг.</span></div>
+{% endif %}
+{% for w in p.ogohlantirish %}<div class="warn small">{{ w }}</div>{% endfor %}
+{% if p.otkazildi %}<p class="mut small">Олинмаган қаторлар: {% for k, v in p.otkazildi.items() %}{{ k }} — {{ v }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% if p.turi == 'reys' %}
+<div class="card"><div class="ch"><h2>Сверка: {{ p.reys_raqam }}-рейс — келган ва сотилган жонлик</h2></div>
+  {% set sv = p.sverka %}{% include '_sverka.html' %}</div>
+{% endif %}
+<form method="post" action="{{ url_for('yuklash_tasdiq') }}" class="row" style="margin:14px 0">
+  <input type="hidden" name="token" value="{{ token }}">
+  <button class="btn">✔ Тасдиқлаш — базага ёзиш</button>
+  <a class="btn sec" href="{{ url_for('yuklash') }}">Бекор қилиш</a>
+</form>
+<h2>Файлдаги ёзувлар {% if p.yozuvlar|length > namuna|length %}<span class="mut small">(биринчи {{ namuna|length }} таси, жами {{ p.yozuvlar|length }})</span>{% endif %}</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Сана</th><th>Клиент</th><th>Тури</th><th>Товар</th><th class="r">Сони</th><th class="r">Кг</th><th class="r">Нархи</th>
+    <th class="r">Суммаси</th><th class="r">Тўланган</th><th>Изох</th><th>Манба</th></tr></thead>
+  <tbody>{% for r in namuna %}
+    <tr><td>{{ r.sana|d }}</td><td>{% if r.klient in natija.yangi_klientlar %}<b class="pos">{{ r.klient }}</b>{% else %}{{ r.klient }}{% endif %}</td>
+      <td class="small">{{ r.turi }}</td><td class="small">{{ r.tovar or '' }}</td><td class="r">{{ r.soni|n if r.soni }}</td>
+      <td class="r">{{ r.kg|n(1) if r.kg }}</td><td class="r">{{ r.narx|n if r.narx }}</td><td class="r">{{ r.summa|n if r.summa }}</td>
+      <td class="r neg">{{ r.tolangan|n if r.tolangan }}</td><td class="small">{{ r.izoh or '' }}</td><td class="small mut">{{ r.manba or '' }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% block title %}Тўловлар{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Тўловлар</h1></div></div>
+<div class="card noprint">
+  <form class="row" method="get">
+    <label>Дан<input type="date" name="dan" value="{{ '' if hammasi else dan.isoformat() }}"></label>
+    <label>Гача<input type="date" name="gacha" value="{{ '' if hammasi else (gacha if gacha.year < 2100 else bugun).isoformat() }}"></label>
+    <label>Тури<select name="tur"><option value="">Ҳаммаси</option>{% for t in TOLOV_TURLARI %}<option {{ 'selected' if t==tur }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Клиент<input type="text" name="klient" value="{{ kl }}" list="nomlar"></label>
+    <button class="btn sec">Кўрсат</button>
+    <a class="btn" href="{{ url_for('yangi', turi='Тўлов') }}">+ Тўлов ёзиш</a>
+  </form>
+  <datalist id="nomlar">{% for n in nomlar %}<option value="{{ n }}">{% endfor %}</datalist>
+  {% set qs = ('&tur=' ~ tur if tur else '') ~ ('&klient=' ~ kl if kl else '') %}
+  <p class="seg" style="margin:12px 0 0">{% set p = request.args.get('p') %}
+    <a href="?p=10{{ qs }}" class="{{ 'on' if p=='10' }}">Охирги 10 кун</a>
+    <a href="?p=oy{{ qs }}" class="{{ 'on' if p=='oy' }}">Шу ой</a>
+    <a href="?p=otgan{{ qs }}" class="{{ 'on' if p=='otgan' }}">Ўтган ой</a>
+    <a href="?p=hammasi{{ qs }}" class="{{ 'on' if p=='hammasi' }}">Ҳаммаси</a></p>
+</div>
+<div class="kpis">{% for t, s in jami.items() %}
+  <div class="kpi"><div class="l">{{ t }}</div><div class="v neg">{{ s|n }}</div></div>{% endfor %}
+  <div class="kpi"><div class="l">Жами</div><div class="v">{{ jami.values()|sum|n }}</div><div class="s">{{ rows|length }} та тўлов</div></div>
+</div>
+<div class="tbl"><table>
+  <thead><tr><th>Сана</th><th>Клиент</th><th>Тури</th><th class="r">Сумма</th><th>Изох</th><th>Манба</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td>{{ r.sana|d }}</td><td><a href="{{ url_for('klient', kid=r.klient_id, p='10') }}">{{ r.klient }}</a></td>
+      <td><span class="tag tolov">{{ r.tolov_turi or r.turi }}</span></td><td class="r"><b>{{ r.tolangan|n }}</b></td>
+      <td class="small">{{ r.izoh or '' }}</td><td class="small mut">{{ r.manba or '' }}</td>
+      <td><a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a></td></tr>
+  {% else %}<tr><td colspan="7" class="mut">Тўлов йўқ</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

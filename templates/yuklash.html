@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% block title %}Excel юклаш{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Excel юклаш</h1></div></div>
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    <div class="drop">
+      <p><input type="file" name="fayl" accept=".xlsx,.xlsm" required></p>
+      <p><button class="btn">Юклаш ва текшириш</button></p>
+      <p class="mut small">Файл аввал текширилади — базага ёзишдан олдин нима қўшилишини кўрасиз.</p>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <h2 style="margin-top:0">Қайси файллар қабул қилинади</h2>
+  <p><b>Рейс файли</b> («Qoy fura (122 reys).xlsx» каби) — «Куй фура 1 кун», «Куй фура 2 кун» ... ва «Збой» листлари олинади.
+    Скидкали гушт (тоза кг) × нарх. <i>Naxtga</i> қаторлари олинмайди. Нарх 1000 дан кичик бўлса минг сўмда деб ҳисобланади.
+    Ўша рақамли рейс аввал юкланган бўлса, эскиси ўчирилиб янгиси ёзилади — тузатилган рейс файлини бемалол қайта юклайверинг.</p>
+  <p><b>Касса файли</b> («Касса.xlsx») — «Банк» ва «Нахт» листлари (Сана, Клиент, Сумма, Изох). Аввал ёзилган тўловлар
+    қайта қўшилмайди, фақат янги қаторлар ёзилади — шунинг учун битта Касса файлини тўлдириб, ҳар куни юклайверасиз.</p>
+  <p><b>«Куй оптом» файли</b> — бошланғич юклаш учун (Журнал, Рейслар, Тўловлар, Архив). Қайта юкланса Журнал ёзувлари алмаштирилади.</p>
+</div>
+<h2>Охирги юклашлар</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Вақт</th><th>Тури</th><th>Файл</th><th class="r">Қўшилди</th><th class="r">Аввал бор эди</th><th class="r">Алмаштирилди</th><th>Изох</th></tr></thead>
+  <tbody>{% for r in log %}
+    <tr><td>{{ r.vaqt.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ {'reys':'Рейс','kassa':'Касса','kuy_optom':'Куй оптом'}.get(r.turi, r.turi) }}</td>
+      <td class="small">{{ r.fayl_nomi }}</td><td class="r">{{ r.qoshildi }}</td><td class="r">{{ r.otkazildi or '' }}</td>
+      <td class="r">{{ r.ochirildi or '' }}</td><td class="small mut">{{ r.izoh or '' }}</td></tr>
+  {% else %}<tr><td colspan="7" class="mut">Ҳали юклаш бўлмаган</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

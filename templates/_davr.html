@@ -1,0 +1,13 @@
+<form class="row" method="get">
+  <label>Дан<input type="date" name="dan" value="{{ '' if hammasi else dan.isoformat() }}"></label>
+  <label>Гача<input type="date" name="gacha" value="{{ '' if hammasi else (gacha if gacha.year < 2100 else bugun).isoformat() }}"></label>
+  {% for k, v in extra.items() %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <button class="btn sec">Кўрсат</button>
+  <span class="seg">
+    {% set p = request.args.get('p') %}
+    <a href="?p=10{{ qs }}" class="{{ 'on' if p=='10' }}">Охирги 10 кун</a>
+    <a href="?p=oy{{ qs }}" class="{{ 'on' if p=='oy' }}">Шу ой</a>
+    <a href="?p=otgan{{ qs }}" class="{{ 'on' if p=='otgan' }}">Ўтган ой</a>
+    <a href="?p=hammasi{{ qs }}" class="{{ 'on' if p=='hammasi' }}">Ҳаммаси</a>
+  </span>
+</form>

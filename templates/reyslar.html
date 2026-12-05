@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% block title %}Рейслар{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Рейслар</h1></div></div>
+<p class="mut">Рейс файлини <a href="{{ url_for('yuklash') }}">Excel юклаш</a> орқали юкланг. Ўша рақамли рейс қайта юкланса, эскиси алмаштирилади.</p>
+{% if rows %}<div class="card"><div class="ch"><h2>Рейслар бўйича савдо</h2><span class="mut small">сўм</span></div><div id="ch-reys"></div></div>{% endif %}
+<div class="tbl"><table>
+  <thead><tr><th>Рейс</th><th>Сана</th><th class="r">Қўй сони</th><th class="r">Тоза кг</th><th class="r">Збой кг</th>
+    <th class="r">Суммаси</th><th class="r">Клиент</th><th class="r">Қатор</th><th>Файл</th><th>Юкланган</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td><a href="{{ url_for('reys', raqam=r.raqam) }}"><b>{{ r.raqam }}-рейс</b></a></td>
+      <td>{{ r.boshlanish|d }} — {{ r.tugash|d }}</td><td class="r">{{ r.soni|n }}</td><td class="r">{{ r.kg|n(1) }}</td>
+      <td class="r">{{ r.zboy_kg|n(1) }}</td><td class="r">{{ r.summa|n }}</td><td class="r">{{ r.klientlar }}</td>
+      <td class="r">{{ r.n }}</td><td class="small mut">{{ r.fayl_nomi or '' }}</td>
+      <td class="small mut">{{ r.yuklangan.strftime('%d.%m.%Y %H:%M') }}</td></tr>
+  {% else %}<tr><td colspan="10" class="mut">Ҳали рейс юкланмаган</td></tr>{% endfor %}</tbody>
+</table></div>
+<script>
+const R = {{ rows|reverse|list|map(attribute='raqam')|list|tojson }};
+const S = {{ rows|reverse|list|map(attribute='summa')|map('float')|list|tojson }};
+if (R.length) KChart.bars(document.getElementById('ch-reys'), {labels: R.map(r => r + ''), titles: R.map(r => r + '-рейс'), height: 220,
+  series: [{name: 'Суммаси', values: S}], onclick: i => location.href = '/reys/' + R[i]});
+</script>
+{% endblock %}

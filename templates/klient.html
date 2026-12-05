@@ -1,0 +1,55 @@
+{% extends 'base.html' %}{% block title %}{{ k.nomi }}{% endblock %}
+{% block body %}
+<div class="ph">
+  <div><h1>{{ k.nomi }} {% if k.holat=='Архив' %}<span class="tag arxiv">Архив</span>{% endif %}</h1>
+    <div class="sub">{% if k.telefon %}📞 {{ k.telefon }} · {% endif %}Охирги ёзув: {{ k.oxirgi_sana|d }} · <a href="{{ url_for('klient_tahrir', kid=k.id) }}">таҳрирлаш</a></div></div>
+  <div class="row noprint">
+    <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Савдо') }}">+ Савдо</a>
+    <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Тўлов') }}">+ Тўлов</a>
+    <a class="btn sec" href="{{ url_for('eksport_klient', kid=k.id, **request.args) }}">⬇ Excel</a>
+    <button class="btn sec" onclick="window.print()">🖨 Чоп этиш</button>
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="ic red">💰</div><div><div class="l">Ҳозирги қарзи</div><div class="v {{ 'pos' if k.qarz > 0 else 'neg' }}">{{ k.qarz|n }}</div>{% if kurs.kurs %}<div class="s">≈ {{ k.qarz|usd }} (1 $ = {{ kurs.kurs|n(2) }})</div>{% endif %}</div></div>
+  <div class="kpi"><div class="ic orange">📦</div><div><div class="l">Жами олган</div><div class="v">{{ k.kg|n(1) }} кг</div><div class="s">{{ k.summa|n }} сўм</div></div></div>
+  <div class="kpi"><div class="ic green">✅</div><div><div class="l">Жами тўлаган</div><div class="v neg">{{ k.tolangan|n }}</div></div></div>
+</div>
+<div class="card noprint">
+  {% set extra = {} %}{% set qs = '' %}
+  {% include '_davr.html' %}
+</div>
+<div class="grid3 noprint">
+  <div class="card"><div class="ch"><h2>Қарз ўзгариши</h2><span class="mut small">танланган давр</span></div><div id="ch-qoldiq"></div></div>
+  <div class="card"><div class="ch"><h2>Ойлик савдо ва тўлов</h2><span class="mut small">12 ой</span></div><div id="ch-oy"></div></div>
+</div>
+<div class="gap"></div>
+<p class="mut">{% if hammasi %}Ҳамма давр{% else %}Давр: <b>{{ dan|d }}</b> — <b>{{ (gacha if gacha <= bugun else bugun)|d }}</b>{% endif %}
+ · Давр бошидаги қарз: <b>{{ bosh|n }}</b> · Давр охиридаги қарз: <b>{{ oxiri|n }}</b></p>
+<div class="tbl"><table>
+  <thead><tr><th>Сана</th><th>Товар номи</th><th class="r">Сони</th><th class="r">Олинган кг</th><th class="r">Нархи</th>
+    <th class="r">Суммаси</th><th class="r">Тўланган</th><th class="r">Қарздорлик</th><th>Изох</th><th>Манба</th><th class="noprint"></th></tr></thead>
+  <tbody>
+    {% if not hammasi %}<tr><td>{{ dan|d }}</td><td colspan="6" class="mut">Давр бошидаги қолдиқ</td><td class="r"><b>{{ bosh|n }}</b></td><td colspan="3"></td></tr>{% endif %}
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.sana|d }}</td>
+      <td>{% if r.turi=='Тўлов' %}<span class="tag tolov">{{ r.tovar or 'Тўлов' }}</span>{% elif r.turi=='Збой' %}<span class="tag zboy">{{ r.tovar }}</span>{% elif r.turi=='Қолдиқ' %}<span class="tag qoldiq">{{ r.tovar }}</span>{% else %}{{ r.tovar or '' }}{% endif %}</td>
+      <td class="r">{{ r.soni|n(0) if r.soni }}</td><td class="r">{{ r.kg|n(1) if r.kg }}</td>
+      <td class="r">{{ r.narx|n if r.narx }}</td><td class="r">{{ r.summa|n if r.summa }}</td>
+      <td class="r neg">{{ r.tolangan|n if r.tolangan }}</td><td class="r"><b>{{ r.qoldiq|n }}</b></td>
+      <td class="small">{{ r.izoh or '' }}</td><td class="small mut">{{ r.manba or '' }}</td>
+      <td class="noprint"><a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a></td>
+    </tr>
+    {% else %}<tr><td colspan="11" class="mut">Бу даврда ёзув йўқ</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><td>Жами</td><td></td><td class="r">{{ jami.soni|n }}</td><td class="r">{{ jami.kg|n(1) }}</td><td></td>
+    <td class="r">{{ jami.summa|n }}</td><td class="r">{{ jami.tolangan|n }}</td><td class="r">{{ oxiri|n }}</td><td colspan="3"></td></tr></tfoot>
+</table></div>
+<script>
+const D = {{ chart|tojson }};
+KChart.line(document.getElementById('ch-qoldiq'), {points: D.qoldiq, end: D.oxiri, step: true, name: 'Қарз', height: 220});
+KChart.bars(document.getElementById('ch-oy'), {labels: D.oylar.labels, height: 220,
+  series: [{name: 'Савдо', values: D.oylar.summa}, {name: 'Тўланган', values: D.oylar.tolangan}]});
+</script>
+{% endblock %}

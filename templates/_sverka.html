@@ -1,0 +1,34 @@
+{# sv — сверка қаторлари: tur, tovar, kelgan_soni, sotilgan_soni, kelgan_tarozi, sotilgan_tarozi #}
+{% set ns = namespace(ks=0, ss=0, kt=0, st=0, qk=0, qs=0, qkt=0, qst=0, quzi=0) %}
+{% for r in sv %}
+  {% set ns.ks = ns.ks + (r.kelgan_soni|float) %}{% set ns.ss = ns.ss + (r.sotilgan_soni|float) %}
+  {% set ns.kt = ns.kt + (r.kelgan_tarozi|float) %}{% set ns.st = ns.st + (r.sotilgan_tarozi|float) %}
+  {% if r.tur in ('Quzi','Quzi-Quchqor') %}{% set ns.quzi = ns.quzi + 1 %}
+    {% set ns.qk = ns.qk + (r.kelgan_soni|float) %}{% set ns.qs = ns.qs + (r.sotilgan_soni|float) %}
+    {% set ns.qkt = ns.qkt + (r.kelgan_tarozi|float) %}{% set ns.qst = ns.qst + (r.sotilgan_tarozi|float) %}{% endif %}
+{% endfor %}
+{% macro farq(k, s) %}{% set f = (k|float) - (s|float) %}
+  {% if f|round(2) == 0 %}<span class="tag tolov">✓ тўғри</span>
+  {% elif f > 0 %}<span class="tag zboy">{{ f|n }} та қолди</span>
+  {% else %}<span class="tag" style="background:#fdeeee;color:#c8322f">{{ (-f)|n }} та ортиқ</span>{% endif %}{% endmacro %}
+<div class="tbl" style="border:none;box-shadow:none"><table>
+  <thead><tr><th>Тури</th><th>Товар (сотувда)</th><th class="r">Келди, бош</th><th class="r">Сотилди, бош</th><th class="r">Фарқ</th><th></th>
+    <th class="r">Келди, тарози кг</th><th class="r">Сотилди, тарози кг</th><th class="r">Фарқ кг</th></tr></thead>
+  <tbody>{% for r in sv %}
+    <tr><td><b>{{ r.tur }}</b></td><td class="mut small">{{ r.tovar }}</td>
+      <td class="r">{{ r.kelgan_soni|n }}</td><td class="r">{{ r.sotilgan_soni|n }}</td>
+      <td class="r"><b>{{ ((r.kelgan_soni|float) - (r.sotilgan_soni|float))|n }}</b></td><td>{{ farq(r.kelgan_soni, r.sotilgan_soni) }}</td>
+      <td class="r">{{ r.kelgan_tarozi|n(1) }}</td><td class="r">{{ r.sotilgan_tarozi|n(1) }}</td>
+      <td class="r mut">{{ ((r.kelgan_tarozi|float) - (r.sotilgan_tarozi|float))|n(1) }}</td></tr>
+    {% if r.tur == 'Quzi-Quchqor' and ns.quzi == 2 %}
+    <tr style="background:#f7f9fc"><td colspan="2"><i>Қўзи жами (Quzi + Quzi-Quchqor)</i></td>
+      <td class="r"><i>{{ ns.qk|n }}</i></td><td class="r"><i>{{ ns.qs|n }}</i></td><td class="r"><b>{{ (ns.qk - ns.qs)|n }}</b></td><td>{{ farq(ns.qk, ns.qs) }}</td>
+      <td class="r"><i>{{ ns.qkt|n(1) }}</i></td><td class="r"><i>{{ ns.qst|n(1) }}</i></td><td class="r mut">{{ (ns.qkt - ns.qst)|n(1) }}</td></tr>
+    {% endif %}
+  {% else %}<tr><td colspan="9" class="mut">Сверка маълумоти йўқ — рейс файлини қайта юкланг.</td></tr>{% endfor %}</tbody>
+  {% if sv %}<tfoot><tr><td colspan="2">Жами</td><td class="r">{{ ns.ks|n }}</td><td class="r">{{ ns.ss|n }}</td>
+    <td class="r">{{ (ns.ks - ns.ss)|n }}</td><td>{{ farq(ns.ks, ns.ss) }}</td>
+    <td class="r">{{ ns.kt|n(1) }}</td><td class="r">{{ ns.st|n(1) }}</td><td class="r">{{ (ns.kt - ns.st)|n(1) }}</td></tr></tfoot>{% endif %}
+</table></div>
+<p class="mut small" style="margin:10px 0 0">Келди — рейс файлидаги харид листи («{{ 'N reys' }}»). Сотилди — кун листларидаги «Товар сони» (Naxtga ҳам киради, збой кирмайди).
+Қўзи ва Қўзи-қўчқор сотувда аралашиб кетиши мумкин, шунинг учун уларнинг жамиси ҳам кўрсатилган.</p>

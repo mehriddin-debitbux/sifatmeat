@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block title %}{{ k.nomi }} — таҳрир{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>Клиентни таҳрирлаш: {{ k.nomi }}</h1></div></div>
+<div class="card">
+<form method="post">
+  <div class="fl">
+    <label>Номи<input type="text" name="nomi" value="{{ k.nomi }}" list="nomlar" required></label>
+    <label>Ҳолат<select name="holat">{% for h in ['Актив','Архив'] %}<option {{ 'selected' if h==k.holat }}>{{ h }}</option>{% endfor %}</select></label>
+    <label>Телефон<input type="text" name="telefon" value="{{ k.telefon or '' }}"></label>
+    <label>Изох<input type="text" name="izoh" value="{{ k.izoh or '' }}"></label>
+  </div>
+  <datalist id="nomlar">{% for n in nomlar %}<option value="{{ n }}">{% endfor %}</datalist>
+  <p><label class="small"><input type="checkbox" name="birlashtir" value="1">
+    Агар бу номли бошқа клиент бўлса — иккаласини бирлаштир (ҳамма ёзувлар ўша клиентга ўтади)</label></p>
+  <p class="mut small">Архивдаги клиентлар жами қарзга қўшилмайди. Бу клиентда {{ n }} та ёзув бор.</p>
+  <button class="btn">Сақлаш</button>
+  <a class="btn sec" href="{{ url_for('klient', kid=k.id) }}">Бекор қилиш</a>
+</form>
+</div>
+{% if n == 0 %}
+<form method="post" action="{{ url_for('klient_ochir', kid=k.id) }}" onsubmit="return confirm('Клиент ўчирилсинми?')">
+  <button class="btn red">Клиентни ўчириш</button></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}{% block title %}Бош саҳифа{% endblock %}
+{% block body %}
+<div class="ph">
+  <div><h1>Бош саҳифа</h1><div class="sub">{{ bugun|d }} ҳолатига</div></div>
+  <div class="row noprint">
+    <a class="btn" href="{{ url_for('yuklash') }}">⬆ Excel юклаш</a>
+    <a class="btn sec" href="{{ url_for('yangi') }}">+ Қўлда ёзиш</a>
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="ic red">💰</div><div><div class="l">Жами қарз (актив)</div><div class="v pos">{{ jami.aktiv|n }}</div>
+    {% if kurs.kurs %}<div class="v pos" style="font-size:18px">≈ {{ jami.aktiv|usd }}</div>{% endif %}
+    <div class="s">Архив билан: {{ jami.hammasi|n }}{% if kurs.kurs %} · {{ jami.hammasi|usd }}{% endif %}</div>
+    {% if kurs.kurs %}<div class="s">1 $ = {{ kurs.kurs|n(2) }} сўм{% if kurs.sana %} ({{ kurs.manba }}, {{ kurs.sana }}){% else %} ({{ kurs.manba }}){% endif %}</div>{% endif %}</div></div>
+  <div class="kpi"><div class="ic">👥</div><div><div class="l">Қарздор клиентлар</div><div class="v">{{ jami.qarzdorlar }} <span class="mut" style="font-size:15px;font-weight:500">/ {{ jami.klientlar }}</span></div>
+    <div class="s">актив клиентлардан</div></div></div>
+  <div class="kpi"><div class="ic orange">📦</div><div><div class="l">Шу ой савдо</div><div class="v">{{ oy.summa|n }}</div>
+    <div class="s">{{ oy.kg|n(1) }} кг</div></div></div>
+  <div class="kpi"><div class="ic green">✅</div><div><div class="l">Шу ой тўланган</div><div class="v neg">{{ oy.tolangan|n }}</div>
+    <div class="s">Бугун: {{ bugun_s.tolangan|n }}</div></div></div>
+</div>
+
+<div class="grid3">
+  <div class="card">
+    <div class="ch"><h2>Ойлар бўйича: савдо ва тўловлар</h2><span class="mut small">охирги 12 ой, сўм</span></div>
+    <div id="ch-oylar"></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>Энг катта қарздорлар</h2><a class="small" href="{{ url_for('klientlar') }}">ҳаммаси →</a></div>
+    <div id="ch-qarz"></div>
+  </div>
+</div>
+<div class="gap"></div>
+<div class="grid2">
+  <div class="card">
+    <div class="ch"><h2>Жами қарз ўзгариши</h2><span class="mut small">охирги 120 кун, актив клиентлар</span></div>
+    <div id="ch-din"></div>
+  </div>
+  <div class="card">
+    <div class="ch"><h2>Кунлик савдо ва тўловлар</h2><span class="mut small">охирги 30 кун</span></div>
+    <div id="ch-kun"></div>
+  </div>
+</div>
+<div class="gap"></div>
+<div class="grid2">
+  <div class="card">
+    <div class="ch"><h2>Товарлар бўйича савдо</h2><span class="mut small">охирги 30 кун</span></div>
+    <div id="ch-tovar"></div>
+  </div>
+  <div class="card p0">
+    <div class="ch" style="padding:16px 20px 4px"><h2>Охирги рейслар</h2><a class="small" href="{{ url_for('reyslar') }}">ҳаммаси →</a></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Рейс</th><th>Сана</th><th class="r">Тоза кг</th><th class="r">Суммаси</th></tr></thead>
+      <tbody>{% for r in reyslar %}
+        <tr><td><a href="{{ url_for('reys', raqam=r.raqam) }}"><b>{{ r.raqam }}-рейс</b></a></td>
+          <td class="mut">{{ r.boshlanish|d }} — {{ r.tugash|d }}</td><td class="r">{{ r.kg|n(1) }}</td><td class="r">{{ r.summa|n }}</td></tr>
+      {% else %}<tr><td colspan="4" class="mut">Ҳали рейс йўқ</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</div>
+<div class="gap"></div>
+<div class="card p0">
+  <div class="ch" style="padding:16px 20px 4px"><h2>Ойлар жадвали</h2></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Ой</th><th class="r">Кг</th><th class="r">Савдо</th><th class="r">Тўланган</th><th class="r">Фарқ</th></tr></thead>
+    <tbody>{% for r in oylar %}
+      <tr><td>{{ r.oy.strftime('%m.%Y') }}</td><td class="r">{{ r.kg|n(1) }}</td><td class="r">{{ r.summa|n }}</td>
+        <td class="r neg">{{ r.tolangan|n }}</td>
+        {% set f = (r.summa or 0) - (r.tolangan or 0) %}<td class="r {{ 'pos' if f > 0 else 'neg' }}">{{ f|n }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+<script>
+const D = {{ chart|tojson }};
+KChart.bars(document.getElementById('ch-oylar'), {labels: D.oylar.labels, height: 270,
+  series: [{name: 'Савдо', values: D.oylar.summa}, {name: 'Тўланган', values: D.oylar.tolangan}]});
+KChart.hbar(document.getElementById('ch-qarz'), {items: D.qarzdorlar, color: '#257de0', fmt: KChart.short});
+KChart.line(document.getElementById('ch-din'), {points: D.dinamika, name: 'Жами қарз', height: 230});
+KChart.bars(document.getElementById('ch-kun'), {labels: D.kunlik.labels, titles: D.kunlik.titles, height: 230,
+  series: [{name: 'Савдо', values: D.kunlik.summa}, {name: 'Тўланган', values: D.kunlik.tolangan}]});
+KChart.hbar(document.getElementById('ch-tovar'), {items: D.tovarlar, fmt: KChart.short});
+</script>
+{% endblock %}

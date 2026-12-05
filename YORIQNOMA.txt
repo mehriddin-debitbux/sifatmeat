@@ -1,0 +1,61 @@
+KUY OPTOM BAZASI (PostgreSQL + Python, web ko'rinishda)
+=====================================================
+
+Bu papkada nima bor
+-------------------
+  1_ornatish.bat      - bir marta: kutubxonalar, PostgreSQL (yo'q bo'lsa) va bazani o'rnatadi,
+                        eski "Kuy optom (yangi)", "Kassa" va "reyslar" papkasidagi fayllarni bazaga yuklaydi
+  2_ishga_tushir.bat  - saytni ishga tushiradi va brauzerda ochadi (oyna ochiq tursin)
+  3_avto_yoqish.bat   - kompyuter yoqilganda sayt o'zi ishga tushadigan qiladi
+  4_avto_ochirish.bat - avtomatik yoqilishni o'chiradi
+  5_zaxira.bat        - bazaning zaxira nusxasini zaxira\ papkasiga oladi (oxirgi 30 tasi saqlanadi)
+  config.ini          - sozlamalar: PostgreSQL paroli, sayt paroli, port (5000). GitHub'ga yuklanmaydi;
+                        namunasi - config.example.ini
+
+O'rnatish (bir marta)
+---------------------
+  1. 1_ornatish.bat ni oching. PostgreSQL o'rnatilmagan bo'lsa, o'zi o'rnatadi
+     (Windows ruxsat so'rasa "Da" bosing). PostgreSQL superuser paroli config.ini dagi password bo'ladi.
+     Agar PostgreSQL oldin o'rnatilgan bo'lsa - config.ini dagi password ga o'sha parolni yozing.
+  2. Oxirida "Tayyor. Klientlar: ..., jami qarz ..." chiqadi - bu raqam Excel'dagi
+     "Klientlar" listidagi jami qarz bilan bir xil bo'lishi kerak.
+  3. 2_ishga_tushir.bat ni oching - brauzerda http://localhost:5000 ochiladi. Parol: config.ini dagi [web] parol.
+
+Har kungi ish
+-------------
+  * Reys fayli: "Excel yuklash" -> faylni tanlang -> tekshiruv sahifasida nima qo'shilishini ko'rasiz
+    -> "Tasdiqlash". O'sha raqamli reys qayta yuklansa, eskisi almashtiriladi
+    (tuzatilgan reys faylini bemalol qayta yuklayvering).
+  * Kassa: Kassa.xlsx ni avvalgidek to'ldirib, saytga yuklaysiz. Avval yozilgan to'lovlar
+    qayta qo'shilmaydi - faqat yangi qatorlar yoziladi.
+  * Qo'lda yozish: "+ Qo'lda yozish" - savdo yoki to'lov (Bank/Naxt/Karta).
+  * Klient hisobi: "Klientlar" -> klient nomi. Davr: oxirgi 10 kun / shu oy / o'tgan oy / hammasi
+    yoki o'zingiz sanani tanlaysiz. Excel'ga yuklab olish va chop etish tugmalari bor.
+  * Arxiv: klientni "tahrir" -> Holat: Arxiv. Arxivdagilar jami qarzga qo'shilmaydi.
+  * Ism xato yozilib yangi klient bo'lib qolsa: o'sha klientni "tahrir" -> to'g'ri nomni yozing
+    -> "birlashtir" belgisini qo'ying. Hamma yozuvlari to'g'ri klientga o'tadi.
+
+Qoidalar (Power Query'dagidek)
+------------------------------
+  * Reys fayldan "Kuy fura N kun" listlari va "Zboy" listi olinadi; kg = Skidkali gusht (toza kg).
+  * Naxtga qatorlari olinmaydi. Narx 1000 dan kichik bo'lsa ming so'mda deb hisoblanadi (120 -> 120 000).
+  * Kun listida "Sana:" yozilmagan bo'lsa, 1-kun sanasiga kun raqami qo'shiladi.
+  * "itogo" qatoridan keyingi qatorlar o'qilmaydi.
+
+Telefondan kirish
+-----------------
+  Kompyuter va telefon bitta Wi-Fi'da bo'lsa, server oynasida ko'rsatilgan manzilni
+  (masalan http://192.168.1.5:5000) telefonda oching. Windows "Брандмауэр" ruxsat so'rasa - "Разрешить".
+
+Baza haqida
+-----------
+  PostgreSQL, baza nomi: kuy_optom. Jadvallar: klientlar, reyslar, yozuvlar (hamma savdo, zboy,
+  to'lovlar), yuklashlar (yuklash tarixi). klient_qarzlari - klientlar bo'yicha qarz ko'rinishi.
+  pgAdmin orqali ham ko'rish mumkin.
+
+GitHub
+------
+  7_github_ulash.bat   - bir marta: Git o'rnatadi, SSH kalit yaratadi va GitHub'ga ulaydi
+  8_github_yuklash.bat - loyihani https://github.com/mehriddin-debitbux/sifatmeat ga yuklaydi
+                         (keyingi o'zgarishlarni yuklash uchun ham shu fayl)
+  config.ini, Excel fayllar va zaxira nusxalar GitHub'ga yuklanmaydi (.gitignore).
