@@ -37,6 +37,9 @@
   {% if not yozuv %}<button class="btn sec" name="keyingi" value="1">Сақлаш ва яна ёзиш</button>{% endif %}
 </form>
 </div>
+{% if yozuv and kim is defined and (kim.kiritgan or kim.ozgartirgan) %}
+<p class="mut small">{% if kim.kiritgan %}Киритган: {{ kim.kiritgan }}{% endif %}{% if kim.kiritgan and kim.ozgartirgan %} · {% endif %}{% if kim.ozgartirgan %}Охирги ўзгартирган: {{ kim.ozgartirgan }} ({{ yozuv.ozgartirilgan.strftime('%d.%m.%Y %H:%M') if yozuv.ozgartirilgan }}){% endif %}</p>
+{% endif %}
 {% if yozuv %}
 <form method="post" action="{{ url_for('yozuv_ochir', yid=yozuv.id) }}" onsubmit="return confirm('Бу ёзув ўчирилсинми?')">
   <input type="hidden" name="qaytish" value="{{ url_for('klient', kid=yozuv.klient_id, p='oy') }}">

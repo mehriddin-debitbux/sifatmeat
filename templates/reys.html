@@ -28,16 +28,16 @@
     <tr><td><a href="{{ url_for('klient', kid=x.klient_id, p='10') }}">{{ x.klient }}</a></td><td>{{ x.tovar or '' }}</td>
       <td class="r">{{ x.soni|n if x.soni }}</td><td class="r">{{ x.tarozi_kg|n(1) if x.tarozi_kg }}</td><td class="r">{{ x.kg|n(1) }}</td>
       <td class="r">{{ x.narx|n }}</td><td class="r">{{ x.summa|n }}</td><td class="small">{{ x.izoh or '' }}</td>
-      <td><a class="small" href="{{ url_for('yozuv_tahrir', yid=x.id) }}">✎</a></td></tr>
+      <td>{% if can_write %}<a class="small" href="{{ url_for('yozuv_tahrir', yid=x.id) }}">✎</a>{% endif %}</td></tr>
   {% endfor %}</tbody>
   <tfoot><tr><td>Жами</td><td></td><td class="r">{{ g.soni|n }}</td><td></td>
     <td class="r">{{ g.kg|n(1) }}</td><td></td><td class="r">{{ g.summa|n }}</td><td colspan="2"></td></tr></tfoot>
 </table></div>
 {% endfor %}
-<form method="post" action="{{ url_for('reys_ochir', raqam=r.raqam) }}" style="margin-top:20px"
+{% if is_admin %}<form method="post" action="{{ url_for('reys_ochir', raqam=r.raqam) }}" style="margin-top:20px"
       onsubmit="return confirm('{{ r.raqam }}-рейснинг ҳамма савдолари базадан ўчирилсинми?')">
   <button class="btn red">Рейсни ўчириш</button>
-</form>
+</form>{% endif %}
 <script>
 {% if sv %}KChart.bars(document.getElementById('ch-sv'), {labels: {{ sv|map(attribute='tur')|list|tojson }}, height: 200,
   series: [{name: 'Келди', values: {{ sv|map(attribute='kelgan_soni')|map('float')|list|tojson }}},

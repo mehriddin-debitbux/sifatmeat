@@ -580,15 +580,15 @@ def _kassa_key(tolov_turi, sana, klient_id, tolangan, izoh):
     return (tolov_turi or "", _date(sana), klient_id, D(tolangan, "0.01"), (izoh or "").strip().lower())
 
 
-def apply(con, p, dry_run=False):
+def apply(con, p, dry_run=False, user_id=None):
     """Таҳлил қилинган файлни базага ёзади. dry_run=True бўлса, ҳеч нарса сақланмайди — фақат натижа."""
     res = {"yangi_klientlar": [], "qoshildi": 0, "bor_edi": 0, "ochirildi": 0,
            "almashtirilgan_reyslar": [], "summa": 0.0, "tolangan": 0.0, "kg": 0.0}
     cur = con.cursor()
     try:
         yid = cur.execute(
-            "INSERT INTO yuklashlar (turi, fayl_nomi) VALUES (%s, %s) RETURNING id",
-            (p["turi"], p.get("fayl"))).fetchone()["id"]
+            "INSERT INTO yuklashlar (turi, fayl_nomi, foydalanuvchi_id) VALUES (%s, %s, %s) RETURNING id",
+            (p["turi"], p.get("fayl"), user_id)).fetchone()["id"]
 
         kmap = _klient_map(cur)
         arxiv = {a.lower() for a in p.get("arxiv", [])}
@@ -651,14 +651,14 @@ def apply(con, p, dry_run=False):
                 D(r["kg"], "0.001"), D(r["narx"], "0.01"), D(r["summa"] or 0, "0.01"), D(r["tolangan"] or 0, "0.01"),
                 r["tolov_turi"], r["izoh"], r["manba"], r["manba_turi"],
                 reys_ids.get(int(r["reys"])) if r.get("reys") is not None else None,
-                r.get("kun"), r.get("tartib") or 0.5, yid))
+                r.get("kun"), r.get("tartib") or 0.5, yid, user_id))
             res["summa"] += r["summa"] or 0
             res["tolangan"] += r["tolangan"] or 0
             res["kg"] += r["kg"] or 0
         cur.executemany(
             "INSERT INTO yozuvlar (sana, klient_id, turi, tovar, soni, tarozi_kg, kg, narx, summa, tolangan, "
-            "tolov_turi, izoh, manba, manba_turi, reys_id, kun, tartib, yuklash_id) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", batch)
+            "tolov_turi, izoh, manba, manba_turi, reys_id, kun, tartib, yuklash_id, kiritgan_id) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", batch)
         res["qoshildi"] = len(batch)
         cur.execute("UPDATE yuklashlar SET qoshildi=%s, otkazildi=%s, ochirildi=%s, izoh=%s WHERE id=%s",
                     (res["qoshildi"], res["bor_edi"], res["ochirildi"],

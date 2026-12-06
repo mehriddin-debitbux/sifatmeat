@@ -1,13 +1,1 @@
-{% extends 'base.html' %}{% block title %}Кириш{% endblock %}
-{% block login %}
-<div class="login-wrap">
-  <form method="post" class="login">
-    <div class="logo">🐑</div>
-    <h1 style="font-size:20px">Куй оптом базаси</h1>
-    <p class="mut" style="margin:4px 0 18px">Давом этиш учун паролни киритинг</p>
-    {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
-    <div class="fl"><label>Парол<input type="password" name="parol" autofocus></label></div>
-    <p style="margin-top:16px"><button class="btn">Кириш</button></p>
-  </form>
-</div>
-{% endblock %}
+{% extends 'huquq_yoq.html' %}

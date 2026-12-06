@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% block title %}Рейслар{% endblock %}
 {% block body %}
 <div class="ph"><div><h1>Рейслар</h1></div></div>
-<p class="mut">Рейс файлини <a href="{{ url_for('yuklash') }}">Excel юклаш</a> орқали юкланг. Ўша рақамли рейс қайта юкланса, эскиси алмаштирилади.</p>
+<p class="mut">Рейс файлини {% if can_write %}<a href="{{ url_for('yuklash') }}">Excel юклаш</a>{% else %}«Excel юклаш»{% endif %} орқали юкланг. Ўша рақамли рейс қайта юкланса, эскиси алмаштирилади.</p>
 {% if rows %}<div class="card"><div class="ch"><h2>Рейслар бўйича савдо</h2><span class="mut small">сўм</span></div><div id="ch-reys"></div></div>{% endif %}
 <div class="tbl"><table>
   <thead><tr><th>Рейс</th><th>Сана</th><th class="r">Қўй сони</th><th class="r">Тоза кг</th><th class="r">Збой кг</th>

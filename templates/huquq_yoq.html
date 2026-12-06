@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Ҳуқуқ йўқ{% endblock %}
+{% block login %}
+<div class="login-wrap">
+  <div class="login" style="text-align:center">
+    <div class="logo" style="margin:0 auto 12px">🔒</div>
+    <h1 style="font-size:20px">Сизда ҳуқуқ йўқ</h1>
+    <p class="mut" style="margin:8px 0 18px">{{ xabar or "Бу сайтга фақат рухсат берилган ходимлар киради." }}</p>
+    <a class="tgbtn" href="https://t.me/{{ bot }}?start=kirish">Рухсатингиз бўлса — ботдан киринг</a>
+    <p class="mut small" style="margin-top:12px">Ботда «🌐 Сайтга кириш» тугмасини босасиз — сайт ўзи очилади.</p>
+  </div>
+</div>
+{% endblock %}

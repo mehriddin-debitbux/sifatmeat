@@ -26,8 +26,13 @@ if not errorlevel 1 goto parol
 echo.
 "%GIT%" diff --cached --quiet
 if not errorlevel 1 goto push
-"%GIT%" commit -m "Sifat Meat ERP: kuy optom klientlar hisobi" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_017W9p2MEwYRG1FBCHtjQWZ1"
+if exist commit_xabar.txt (
+  "%GIT%" commit -F commit_xabar.txt
+) else (
+  "%GIT%" commit -m "Sifat Meat ERP: kuy optom klientlar hisobi" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_017W9p2MEwYRG1FBCHtjQWZ1"
+)
 if errorlevel 1 goto xato
+if exist commit_xabar.txt del commit_xabar.txt
 
 :push
 "%GIT%" branch -M main

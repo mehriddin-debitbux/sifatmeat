@@ -21,19 +21,19 @@
       <td class="r">{{ r.kg|n(1) }}</td><td class="r">{{ r.summa|n }}</td><td class="r">{{ r.tolangan|n }}</td>
       <td class="r {{ 'pos' if r.qarz > 0 else 'neg' }}"><b>{{ r.qarz|n }}</b></td><td class="r mut">{{ r.qarz|usd }}</td>
       <td class="r mut">{{ r.oxirgi_sana|d }}</td>
-      <td class="noprint"><a class="small" href="{{ url_for('klient_tahrir', kid=r.id) }}">таҳрир</a></td></tr>
+      <td class="noprint">{% if can_write %}<a class="small" href="{{ url_for('klient_tahrir', kid=r.id) }}">таҳрир</a>{% endif %}</td></tr>
   {% endfor %}</tbody>
   <tfoot><tr><td></td><td>Жами ({{ rows|length }})</td><td></td><td class="r">{{ jami.kg|n(1) }}</td><td class="r">{{ jami.summa|n }}</td>
     <td class="r">{{ jami.tolangan|n }}</td><td class="r">{{ jami.qarz|n }}</td><td class="r">{{ jami.qarz|usd }}</td><td></td><td class="noprint"></td></tr></tfoot>
 </table></div>
-<div class="card noprint" style="margin-top:14px">
+{% if can_write %}<div class="card noprint" style="margin-top:14px">
   <h2 style="margin-top:0">Янги клиент қўшиш</h2>
   <form method="post" action="{{ url_for('klient_yangi') }}" class="row">
     <label>Номи<input type="text" name="nomi" required></label>
     <label>Телефон<input type="text" name="telefon"></label>
     <button class="btn">Қўшиш</button>
   </form>
-</div>
+</div>{% endif %}
 <script>
 function filt(){const s=document.getElementById('qidir').value.toLowerCase().trim();
  document.querySelectorAll('#t tbody tr').forEach(tr=>{tr.style.display=tr.dataset.n.includes(s)?'':'none'})}

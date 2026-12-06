@@ -3,8 +3,8 @@
 <div class="ph">
   <div><h1>Бош саҳифа</h1><div class="sub">{{ bugun|d }} ҳолатига</div></div>
   <div class="row noprint">
-    <a class="btn" href="{{ url_for('yuklash') }}">⬆ Excel юклаш</a>
-    <a class="btn sec" href="{{ url_for('yangi') }}">+ Қўлда ёзиш</a>
+    {% if can_write %}<a class="btn" href="{{ url_for('yuklash') }}">⬆ Excel юклаш</a>
+    <a class="btn sec" href="{{ url_for('yangi') }}">+ Қўлда ёзиш</a>{% endif %}
   </div>
 </div>
 <div class="kpis">

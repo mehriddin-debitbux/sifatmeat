@@ -49,3 +49,5 @@ def init_schema():
     with connect() as con:
         con.execute(sql)
         con.commit()
+        import foydalanuvchi
+        foydalanuvchi.tayyorla(con)

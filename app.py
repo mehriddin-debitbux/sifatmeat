@@ -1,5 +1,6 @@
 """Куй оптом — web дастур (Flask)."""
 import datetime as dt
+import functools
 import io
 import json
 import os
@@ -7,13 +8,14 @@ import secrets
 import uuid
 from decimal import Decimal
 
-from flask import (Flask, abort, flash, redirect, render_template, request, send_file,
+from flask import (Flask, abort, flash, g, redirect, render_template, request, send_file,
                    session, url_for)
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 import db
+import foydalanuvchi as fy
 import importers as im
 
 BASE = db.BASE
@@ -112,44 +114,145 @@ def ctx():
     return {"bugun": dt.date.today(), "TOLOV_TURLARI": TOLOV_TURLARI, "kurs": dollar_kursi()}
 
 
-# ---------------------------------------------------------------- кириш
+# ---------------------------------------------------------------- кириш (паролсиз, Telegram орқали)
+OCHIQ = {"login", "static", "kirish_havola", "logout"}
+
+
+def bot_username():
+    c = db.cfg()
+    u = c.get("auth", "bot_username", fallback="") if c.has_section("auth") else ""
+    return u.strip().lstrip("@") or "kuy_optom_hisob_bot"
+
+
+def joriy():
+    return getattr(g, "user", None)
+
+
+def huquq(rol):
+    return fy.kerak((joriy() or {}).get("rol"), rol)
+
+
+def kerak(rol):
+    """@kerak('write') / @kerak('admin') — ҳуқуқ серверда текширилади."""
+    def dek(fn):
+        @functools.wraps(fn)
+        def w(*a, **kw):
+            if not huquq(rol):
+                return render_template("ruxsat_yoq.html", kerakli=rol), 403
+            return fn(*a, **kw)
+        return w
+    return dek
+
+
+def jurnal(amal, tafsilot=None):
+    try:
+        with db.connect() as con:
+            fy.jurnal(con, (joriy() or {}).get("id"), amal, tafsilot, mijoz_ip())
+            con.commit()
+    except Exception:  # noqa — журнал ёзилмаса ҳам иш тўхтамасин
+        pass
+
+
 @app.before_request
 def check_login():
-    if request.endpoint in ("login", "static"):
+    g.user = None
+    if request.endpoint in OCHIQ:
         return
-    if not session.get("ok"):
-        return redirect(url_for("login", next=request.full_path))
-
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        ip, hozir = mijoz_ip(), dt.datetime.now()
-        u = _urinish.get(ip)
-        if u and u["blok"] and u["blok"] > hozir:
-            qoldi = int((u["blok"] - hozir).total_seconds() // 60) + 1
-            flash(f"Парол кўп марта нотўғри терилди. {qoldi} дақиқадан кейин уриниб кўринг.", "err")
-            return render_template("login.html")
-        if secrets.compare_digest(request.form.get("parol", "").encode("utf-8"),
-                                  db.cfg().get("web", "parol", fallback="").encode("utf-8")):
-            _urinish.pop(ip, None)
+    fid = session.get("uid")
+    if fid:
+        with db.connect() as con:
+            u = fy.olish(con, fid)
+        if u and u["holat"] == "faol":
+            g.user = u
+        else:
             session.clear()
-            session["ok"] = True
-            session.permanent = True
-            nxt = request.args.get("next") or "/"
-            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt else "/")
-        u = _urinish.setdefault(ip, {"n": 0, "blok": None})
-        u["n"] += 1
-        if u["n"] >= URINISH_MAX:
-            u.update(n=0, blok=hozir + dt.timedelta(minutes=BLOK_DAQIQA))
-        flash("Парол нотўғри", "err")
-    return render_template("login.html")
+    if not g.user:
+        return redirect(url_for("login", next=request.full_path))
+    # CSRF: ҳар бир POST формада сессиядаги калит бўлиши шарт
+    if request.method == "POST":
+        t = request.form.get("_csrf") or request.headers.get("X-CSRF", "")
+        if not t or not secrets.compare_digest(t, session.get("csrf", "")):
+            flash("Саҳифа эскирган — қайта уриниб кўринг.", "err")
+            return redirect(request.referrer or url_for("index"))
+
+
+@app.context_processor
+def ctx_user():
+    if session.get("uid") and not session.get("csrf"):
+        session["csrf"] = secrets.token_urlsafe(24)
+    u = joriy()
+    return {"user": u, "user_nomi": fy.nomi(u), "ROL_NOMI": fy.ROL_NOMI,
+            "can_write": huquq("write"), "is_admin": huquq("admin"), "csrf": session.get("csrf", "")}
+
+
+def _xavfsiz_next(nxt):
+    nxt = nxt or "/"
+    return nxt if nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt else "/"
+
+
+def _kirit(u, usul):
+    session.clear()
+    session["uid"] = u["id"]
+    session["csrf"] = secrets.token_urlsafe(24)
+    session.permanent = True
+    with db.connect() as con:
+        fy.kirdi(con, u["id"], mijoz_ip(), usul)
+
+
+def _blokda():
+    ip, hozir = mijoz_ip(), dt.datetime.now()
+    u = _urinish.get(ip)
+    return bool(u and u["blok"] and u["blok"] > hozir)
+
+
+def _xato_urinish():
+    ip, hozir = mijoz_ip(), dt.datetime.now()
+    u = _urinish.setdefault(ip, {"n": 0, "blok": None})
+    u["n"] += 1
+    if u["n"] >= URINISH_MAX:
+        u.update(n=0, blok=hozir + dt.timedelta(minutes=BLOK_DAQIQA))
+
+
+@app.route("/login")
+def login():
+    """Логин саҳифаси йўқ: кирган бўлса — ичкарига, бўлмаса «Сизда ҳуқуқ йўқ».
+    Сайтга фақат ботдаги «🌐 Сайтга кириш» ҳаволаси орқали кирилади (сессия 30 кун сақланади)."""
+    if session.get("uid"):
+        return redirect(_xavfsiz_next(request.args.get("next")))
+    return render_template("huquq_yoq.html", bot=bot_username()), 401
+
+
+@app.route("/kirish/<token>")
+def kirish_havola(token):
+    """Ботдаги бир марталик ҳавола: босилса — дарров киради."""
+    if _blokda():
+        return render_template("huquq_yoq.html", bot=bot_username(),
+                               xabar="Кўп марта нотўғри уринилди. 15 дақиқадан кейин қайта уриниб кўринг."), 429
+    with db.connect() as con:
+        u = fy.token_ishlat(con, token)
+    if not u:
+        _xato_urinish()
+        return render_template("huquq_yoq.html", bot=bot_username(),
+                               xabar="Ҳавола эскирган ёки аллақачон ишлатилган. Ботда «🌐 Сайтга кириш» ни қайта босинг."), 401
+    _kirit(u, "Бот ҳаволаси")
+    return redirect(url_for("index"))
 
 
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.route("/foydalanuvchilar")
+@kerak("admin")
+def foydalanuvchilar():
+    with db.connect() as con:
+        users = fy.royxat(con)
+    jur = q("""SELECT j.*, f.ism, f.username, f.telefon, f.telegram_id, f.id fid
+               FROM amallar_jurnali j LEFT JOIN foydalanuvchilar f ON f.id=j.foydalanuvchi_id
+               ORDER BY j.vaqt DESC LIMIT 300""")
+    return render_template("foydalanuvchilar.html", users=users, jur=jur, fy=fy, bot=bot_username())
 
 
 # ---------------------------------------------------------------- ёрдамчилар
@@ -285,6 +388,7 @@ def klientlar():
 
 
 @app.route("/klient/yangi", methods=["POST"])
+@kerak("write")
 def klient_yangi():
     nomi = im.norm(request.form.get("nomi"))
     if not nomi:
@@ -296,6 +400,7 @@ def klient_yangi():
             con.execute("INSERT INTO klientlar (nomi, telefon) VALUES (%s,%s)",
                         (nomi, im.txt(request.form.get("telefon"))))
             con.commit()
+        jurnal("Клиент қўшилди", nomi)
         flash(f"«{nomi}» қўшилди", "ok")
     return redirect(url_for("klientlar"))
 
@@ -334,6 +439,7 @@ def klient(kid):
 
 
 @app.route("/klient/<int:kid>/tahrir", methods=["GET", "POST"])
+@kerak("write")
 def klient_tahrir(kid):
     k = q("SELECT * FROM klientlar WHERE id=%s", (kid,), one=True) or abort(404)
     if request.method == "POST":
@@ -349,11 +455,13 @@ def klient_tahrir(kid):
                 n = con.execute("UPDATE yozuvlar SET klient_id=%s WHERE klient_id=%s", (other["id"], kid)).rowcount
                 con.execute("DELETE FROM klientlar WHERE id=%s", (kid,))
                 con.commit()
+                jurnal("Клиентлар бирлаштирилди", f"{k['nomi']} → {other['nomi']} ({n} та ёзув)")
                 flash(f"«{k['nomi']}» → «{other['nomi']}» га бирлаштирилди ({n} та ёзув)", "ok")
                 return redirect(url_for("klient", kid=other["id"]))
             con.execute("UPDATE klientlar SET nomi=%s, holat=%s, telefon=%s, izoh=%s WHERE id=%s",
                         (nomi, holat, im.txt(request.form.get("telefon")), im.txt(request.form.get("izoh")), kid))
             con.commit()
+        jurnal("Клиент таҳрирланди", k["nomi"] + (f" → {nomi}" if nomi != k["nomi"] else "") + f", {holat}")
         flash("Сақланди", "ok")
         return redirect(url_for("klient", kid=kid))
     n = q("SELECT COUNT(*) n FROM yozuvlar WHERE klient_id=%s", (kid,), one=True)["n"]
@@ -361,6 +469,7 @@ def klient_tahrir(kid):
 
 
 @app.route("/klient/<int:kid>/ochir", methods=["POST"])
+@kerak("admin")
 def klient_ochir(kid):
     n = q("SELECT COUNT(*) n FROM yozuvlar WHERE klient_id=%s", (kid,), one=True)["n"]
     if n:
@@ -369,6 +478,7 @@ def klient_ochir(kid):
     with db.connect() as con:
         con.execute("DELETE FROM klientlar WHERE id=%s", (kid,))
         con.commit()
+    jurnal("Клиент ўчирилди", f"#{kid}")
     flash("Клиент ўчирилди", "ok")
     return redirect(url_for("klientlar"))
 
@@ -418,10 +528,14 @@ def sverka():
 
 
 @app.route("/reys/<int:raqam>/ochir", methods=["POST"])
+@kerak("admin")
 def reys_ochir(raqam):
     with db.connect() as con:
+        n = con.execute("SELECT COUNT(*) n FROM yozuvlar y JOIN reyslar r ON r.id=y.reys_id WHERE r.raqam=%s",
+                        (raqam,)).fetchone()["n"]
         con.execute("DELETE FROM reyslar WHERE raqam=%s", (raqam,))
         con.commit()
+    jurnal("Рейс ўчирилди", f"{raqam}-рейс ({n} та ёзув)")
     flash(f"{raqam}-рейс ва унинг ҳамма савдолари ўчирилди", "ok")
     return redirect(url_for("reyslar"))
 
@@ -482,7 +596,19 @@ def _form_yozuv(f):
     return d
 
 
+def _yozuv_tavsif(d):
+    s = f"{d['sana']:%d.%m.%Y}, {d.get('turi')}"
+    nom = q("SELECT nomi FROM klientlar WHERE id=%s", (d["klient_id"],), one=True)
+    s += f", {nom['nomi'] if nom else d['klient_id']}"
+    if d.get("tolangan") and float(d["tolangan"]):
+        s += ", тўлов " + f"{float(d['tolangan']):,.0f}".replace(",", " ")
+    if d.get("summa") and float(d["summa"]):
+        s += ", сумма " + f"{float(d['summa']):,.0f}".replace(",", " ")
+    return s
+
+
 @app.route("/yangi", methods=["GET", "POST"])
+@kerak("write")
 def yangi():
     if request.method == "POST":
         try:
@@ -493,11 +619,12 @@ def yangi():
                                    tovarlar=tovar_nomlari(), yozuv=None)
         with db.connect() as con:
             con.execute("""INSERT INTO yozuvlar (sana, klient_id, turi, tovar, soni, kg, narx, summa, tolangan,
-                           tolov_turi, izoh, manba, manba_turi, tartib)
+                           tolov_turi, izoh, manba, manba_turi, tartib, kiritgan_id)
                            VALUES (%(sana)s,%(klient_id)s,%(turi)s,%(tovar)s,%(soni)s,%(kg)s,%(narx)s,%(summa)s,
-                           %(tolangan)s,%(tolov_turi)s,%(izoh)s,'Қўлда','қўлда',%(tartib)s)""",
-                        {**d, "tartib": 0.75 if d["turi"] == "Тўлов" else 0.55})
+                           %(tolangan)s,%(tolov_turi)s,%(izoh)s,'Қўлда','қўлда',%(tartib)s,%(kim)s)""",
+                        {**d, "tartib": 0.75 if d["turi"] == "Тўлов" else 0.55, "kim": joriy()["id"]})
             con.commit()
+        jurnal(f"{d['turi']} ёзилди", _yozuv_tavsif(d))
         flash("Ёзилди", "ok")
         if request.form.get("keyingi") == "1":
             return redirect(url_for("yangi", turi=d["turi"], sana=d["sana"].isoformat()))
@@ -508,6 +635,7 @@ def yangi():
 
 
 @app.route("/yozuv/<int:yid>/tahrir", methods=["GET", "POST"])
+@kerak("write")
 def yozuv_tahrir(yid):
     y = q("SELECT y.*, k.nomi klient FROM yozuvlar y JOIN klientlar k ON k.id=y.klient_id WHERE y.id=%s",
           (yid,), one=True) or abort(404)
@@ -520,30 +648,38 @@ def yozuv_tahrir(yid):
         with db.connect() as con:
             con.execute("""UPDATE yozuvlar SET sana=%(sana)s, klient_id=%(klient_id)s, turi=%(turi)s, tovar=%(tovar)s,
                            soni=%(soni)s, kg=%(kg)s, narx=%(narx)s, summa=%(summa)s, tolangan=%(tolangan)s,
-                           tolov_turi=%(tolov_turi)s, izoh=%(izoh)s WHERE id=%(id)s""", {**d, "id": yid})
+                           tolov_turi=%(tolov_turi)s, izoh=%(izoh)s, ozgartirgan_id=%(kim)s, ozgartirilgan=now()
+                           WHERE id=%(id)s""", {**d, "id": yid, "kim": joriy()["id"]})
             con.commit()
+        jurnal("Ёзув ўзгартирилди", f"#{yid}: {_yozuv_tavsif(y)} → {_yozuv_tavsif(d)}")
         flash("Ўзгартирилди", "ok")
         return redirect(url_for("klient", kid=d["klient_id"], dan=d["sana"].replace(day=1).isoformat(),
                                 gacha=max(d["sana"], dt.date.today()).isoformat()))
     f = dict(y)
     f["sana"] = y["sana"].isoformat()
+    with db.connect() as con:
+        kim = {"kiritgan": fy.nomi(fy.olish(con, y["kiritgan_id"])) if y.get("kiritgan_id") else None,
+               "ozgartirgan": fy.nomi(fy.olish(con, y["ozgartirgan_id"])) if y.get("ozgartirgan_id") else None}
     if y["turi"] != "Тўлов":
         f["tolangan_savdo"] = y["tolangan"]
-    return render_template("yozuv.html", f=f, nomlar=klient_nomlari(), tovarlar=tovar_nomlari(), yozuv=y)
+    return render_template("yozuv.html", f=f, nomlar=klient_nomlari(), tovarlar=tovar_nomlari(), yozuv=y, kim=kim)
 
 
 @app.route("/yozuv/<int:yid>/ochir", methods=["POST"])
+@kerak("write")
 def yozuv_ochir(yid):
-    y = q("SELECT klient_id FROM yozuvlar WHERE id=%s", (yid,), one=True) or abort(404)
+    y = q("SELECT * FROM yozuvlar WHERE id=%s", (yid,), one=True) or abort(404)
     with db.connect() as con:
         con.execute("DELETE FROM yozuvlar WHERE id=%s", (yid,))
         con.commit()
+    jurnal("Ёзув ўчирилди", f"#{yid}: {_yozuv_tavsif(y)}")
     flash("Ёзув ўчирилди", "ok")
-    return redirect(request.form.get("qaytish") or url_for("klient", kid=y["klient_id"]))
+    return redirect(_xavfsiz_next(request.form.get("qaytish") or url_for("klient", kid=y["klient_id"])))
 
 
 # ---------------------------------------------------------------- Excel юклаш
 @app.route("/yuklash", methods=["GET", "POST"])
+@kerak("write")
 def yuklash():
     if request.method == "POST":
         f = request.files.get("fayl")
@@ -578,6 +714,7 @@ def yuklash():
 
 
 @app.route("/yuklash/tasdiq", methods=["POST"])
+@kerak("write")
 def yuklash_tasdiq():
     token = request.form.get("token", "")
     if not token.isalnum():
@@ -589,8 +726,10 @@ def yuklash_tasdiq():
     with open(path, encoding="utf-8") as fh:
         p = json.load(fh)
     with db.connect() as con:
-        natija = im.apply(con, p)
+        natija = im.apply(con, p, user_id=joriy()["id"])
     os.remove(path)
+    jurnal("Excel юкланди", f"{p.get('fayl') or p['turi']}: {natija['qoshildi']} та ёзув"
+           + (f", {natija['ochirildi']} та эски алмаштирилди" if natija.get("ochirildi") else ""))
     msg = f"Базага ёзилди: {natija['qoshildi']} та ёзув."
     if natija["bor_edi"]:
         msg += f" {natija['bor_edi']} таси аввал ёзилган экан — қайта ёзилмади."

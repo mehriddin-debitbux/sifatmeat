@@ -16,3 +16,6 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# GitHub yuklash uchun vaqtinchalik xabar
+commit_xabar.txt

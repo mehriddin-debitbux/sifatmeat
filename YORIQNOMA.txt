@@ -9,7 +9,8 @@ Bu papkada nima bor
   3_avto_yoqish.bat   - kompyuter yoqilganda sayt o'zi ishga tushadigan qiladi
   4_avto_ochirish.bat - avtomatik yoqilishni o'chiradi
   5_zaxira.bat        - bazaning zaxira nusxasini zaxira\ papkasiga oladi (oxirgi 30 tasi saqlanadi)
-  config.ini          - sozlamalar: PostgreSQL paroli, sayt paroli, port (5000). GitHub'ga yuklanmaydi;
+  9_favqulodda_kirish.bat - bot ishlamasa ham saytga kirish uchun bir martalik havola (faqat shu kompyuterda)
+  config.ini          - sozlamalar: PostgreSQL paroli, admin telefoni, port (5000). GitHub'ga yuklanmaydi;
                         namunasi - config.example.ini
 
 O'rnatish (bir marta)
@@ -19,7 +20,24 @@ O'rnatish (bir marta)
      Agar PostgreSQL oldin o'rnatilgan bo'lsa - config.ini dagi password ga o'sha parolni yozing.
   2. Oxirida "Tayyor. Klientlar: ..., jami qarz ..." chiqadi - bu raqam Excel'dagi
      "Klientlar" listidagi jami qarz bilan bir xil bo'lishi kerak.
-  3. 2_ishga_tushir.bat ni oching - brauzerda http://localhost:5000 ochiladi. Parol: config.ini dagi [web] parol.
+  3. 2_ishga_tushir.bat ni oching - brauzerda http://localhost:5000 ochiladi. Kirish - pastda "Kirish va huquqlar".
+
+Kirish va huquqlar (parol yo'q)
+-------------------------------
+  * Admin - config.ini [auth] admin_telefon dagi raqam egasi. Botni ochib "Telefon raqamni yuborish"
+    tugmasini bossa, admin bo'ladi. Adminni bot orqali o'chirib yoki o'zgartirib bo'lmaydi.
+  * Saytga kirish: botda "Saytga kirish" tugmasi -> bir martalik havola (3 daqiqa).
+    Yoki sayt sahifasidagi "Log in with Telegram" tugmasi (buning uchun @BotFather'da
+    /setdomain -> bot -> sifatmeat.uz qilingan bo'lishi kerak).
+  * Foydalanuvchi qo'shish (faqat admin): botda "Foydalanuvchilar" -> "Telefon bilan" yoki
+    "Telegram ID bilan" -> Read yoki Write. Telefon bilan qo'shilsa, o'sha odam botni ochib
+    raqamini yuborganda o'zi faollashadi. Shu yerda o'chirish va Write berish/olish ham bor.
+  * Huquqlar:
+      Read  - hamma sahifalarni ko'rish, Excel'ga eksport, botda klient qarzini ko'rish
+      Write - + klient qo'shish/tahrirlash, savdo va to'lovlar, Excel yuklash, botda to'lov qo'shish
+      Admin - + foydalanuvchilar, klient va reysni o'chirish, "Foydalanuvchilar" sahifasida amallar jurnali
+  * Kim nima qilgani "Foydalanuvchilar" sahifasidagi jurnalda ko'rinadi; yozuvni tahrirlash
+    sahifasida "Kiritgan / O'zgartirgan" ham yoziladi.
 
 Har kungi ish
 -------------
@@ -50,7 +68,7 @@ Telefondan kirish
 Baza haqida
 -----------
   PostgreSQL, baza nomi: kuy_optom. Jadvallar: klientlar, reyslar, yozuvlar (hamma savdo, zboy,
-  to'lovlar), yuklashlar (yuklash tarixi). klient_qarzlari - klientlar bo'yicha qarz ko'rinishi.
+  to'lovlar), yuklashlar (yuklash tarixi), foydalanuvchilar, kirish_tokenlari, amallar_jurnali. klient_qarzlari - klientlar bo'yicha qarz ko'rinishi.
   pgAdmin orqali ham ko'rish mumkin.
 
 GitHub

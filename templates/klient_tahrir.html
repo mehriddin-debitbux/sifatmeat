@@ -17,7 +17,7 @@
   <a class="btn sec" href="{{ url_for('klient', kid=k.id) }}">Бекор қилиш</a>
 </form>
 </div>
-{% if n == 0 %}
+{% if n == 0 and is_admin %}
 <form method="post" action="{{ url_for('klient_ochir', kid=k.id) }}" onsubmit="return confirm('Клиент ўчирилсинми?')">
   <button class="btn red">Клиентни ўчириш</button></form>
 {% endif %}

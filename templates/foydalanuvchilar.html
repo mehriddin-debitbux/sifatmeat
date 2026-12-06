@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Фойдаланувчилар{% endblock %}
+{% block body %}
+<div class="ph">
+  <div><h1>Фойдаланувчилар</h1>
+    <div class="sub">Қўшиш, ўчириш ва ролни ўзгартириш — Telegram ботда: «👥 Фойдаланувчилар» (@{{ bot }})</div></div>
+</div>
+<div class="tbl"><table>
+  <thead><tr><th>Исм</th><th>Телефон</th><th>Telegram ID</th><th>Рол</th><th>Қўшилган</th><th>Охирги кириш</th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr><td>{{ u.ism or ('@' ~ u.username if u.username else '—') }}{% if u.username and u.ism %} <span class="mut small">@{{ u.username }}</span>{% endif %}</td>
+      <td>{{ fy.tel_chiroy(u.telefon) }}</td><td class="mut">{{ u.telegram_id or '' }}</td>
+      <td><span class="rol {{ u.rol }}">{{ ROL_NOMI[u.rol] }}</span>{% if u.holat=='kutilmoqda' %} <span class="rol kut">⏳ кутилмоқда</span>{% endif %}</td>
+      <td class="mut">{{ u.qoshilgan.strftime('%d.%m.%Y') }}</td>
+      <td class="mut">{{ u.oxirgi_kirish.strftime('%d.%m.%Y %H:%M') if u.oxirgi_kirish else '—' }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+
+<h2>Амаллар журнали <span class="mut small">(охирги 300 та)</span></h2>
+<div class="tbl"><table>
+  <thead><tr><th>Вақт</th><th>Ким</th><th>Амал</th><th>Тафсилот</th></tr></thead>
+  <tbody>{% for j in jur %}
+    <tr><td class="mut" style="white-space:nowrap">{{ j.vaqt.strftime('%d.%m.%Y %H:%M') }}</td>
+      <td>{{ fy.nomi({'id': j.fid, 'ism': j.ism, 'username': j.username, 'telefon': j.telefon, 'telegram_id': j.telegram_id}) if j.fid else 'тизим' }}</td>
+      <td>{{ j.amal }}</td><td class="small">{{ j.tafsilot or '' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="mut">Ҳали ёзув йўқ</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

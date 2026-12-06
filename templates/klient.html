@@ -2,10 +2,10 @@
 {% block body %}
 <div class="ph">
   <div><h1>{{ k.nomi }} {% if k.holat=='Архив' %}<span class="tag arxiv">Архив</span>{% endif %}</h1>
-    <div class="sub">{% if k.telefon %}📞 {{ k.telefon }} · {% endif %}Охирги ёзув: {{ k.oxirgi_sana|d }} · <a href="{{ url_for('klient_tahrir', kid=k.id) }}">таҳрирлаш</a></div></div>
+    <div class="sub">{% if k.telefon %}📞 {{ k.telefon }} · {% endif %}Охирги ёзув: {{ k.oxirgi_sana|d }}{% if can_write %} · <a href="{{ url_for('klient_tahrir', kid=k.id) }}">таҳрирлаш</a>{% endif %}</div></div>
   <div class="row noprint">
-    <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Савдо') }}">+ Савдо</a>
-    <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Тўлов') }}">+ Тўлов</a>
+    {% if can_write %}<a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Савдо') }}">+ Савдо</a>
+    <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Тўлов') }}">+ Тўлов</a>{% endif %}
     <a class="btn sec" href="{{ url_for('eksport_klient', kid=k.id, **request.args) }}">⬇ Excel</a>
     <button class="btn sec" onclick="window.print()">🖨 Чоп этиш</button>
   </div>
@@ -39,7 +39,7 @@
       <td class="r">{{ r.narx|n if r.narx }}</td><td class="r">{{ r.summa|n if r.summa }}</td>
       <td class="r neg">{{ r.tolangan|n if r.tolangan }}</td><td class="r"><b>{{ r.qoldiq|n }}</b></td>
       <td class="small">{{ r.izoh or '' }}</td><td class="small mut">{{ r.manba or '' }}</td>
-      <td class="noprint"><a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a></td>
+      <td class="noprint">{% if can_write %}<a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a>{% endif %}</td>
     </tr>
     {% else %}<tr><td colspan="11" class="mut">Бу даврда ёзув йўқ</td></tr>{% endfor %}
   </tbody>

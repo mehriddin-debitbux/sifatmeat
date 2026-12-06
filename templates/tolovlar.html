@@ -8,7 +8,7 @@
     <label>Тури<select name="tur"><option value="">Ҳаммаси</option>{% for t in TOLOV_TURLARI %}<option {{ 'selected' if t==tur }}>{{ t }}</option>{% endfor %}</select></label>
     <label>Клиент<input type="text" name="klient" value="{{ kl }}" list="nomlar"></label>
     <button class="btn sec">Кўрсат</button>
-    <a class="btn" href="{{ url_for('yangi', turi='Тўлов') }}">+ Тўлов ёзиш</a>
+    {% if can_write %}<a class="btn" href="{{ url_for('yangi', turi='Тўлов') }}">+ Тўлов ёзиш</a>{% endif %}
   </form>
   <datalist id="nomlar">{% for n in nomlar %}<option value="{{ n }}">{% endfor %}</datalist>
   {% set qs = ('&tur=' ~ tur if tur else '') ~ ('&klient=' ~ kl if kl else '') %}
@@ -28,7 +28,7 @@
     <tr><td>{{ r.sana|d }}</td><td><a href="{{ url_for('klient', kid=r.klient_id, p='10') }}">{{ r.klient }}</a></td>
       <td><span class="tag tolov">{{ r.tolov_turi or r.turi }}</span></td><td class="r"><b>{{ r.tolangan|n }}</b></td>
       <td class="small">{{ r.izoh or '' }}</td><td class="small mut">{{ r.manba or '' }}</td>
-      <td><a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a></td></tr>
+      <td>{% if can_write %}<a class="small" href="{{ url_for('yozuv_tahrir', yid=r.id) }}">✎</a>{% endif %}</td></tr>
   {% else %}<tr><td colspan="7" class="mut">Тўлов йўқ</td></tr>{% endfor %}</tbody>
 </table></div>
 {% endblock %}

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Куй оптом{% endblock %} — Куй оптом</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3">
-<script src="{{ url_for('static', filename='charts.js') }}?v=3"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+<script src="{{ url_for('static', filename='charts.js') }}?v=4"></script>
 </head>
 <body>
-{% if session.ok %}
+{% if user %}
 {% set ep = request.endpoint or '' %}
 {% set menu = [
   ('index', url_for('index'), 'Бош саҳифа', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', ep=='index'),
@@ -24,18 +24,22 @@
       {% for key, href, name, icon, on in menu %}
       <a href="{{ href }}" class="{{ 'on' if on }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ icon|safe }}</svg>{{ name }}</a>
       {% endfor %}
-      <div class="sep"></div>
+      {% if can_write %}<div class="sep"></div>
       <a href="{{ url_for('yangi') }}" class="{{ 'on' if ep in ('yangi','yozuv_tahrir') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Қўлда ёзиш</a>
-      <a href="{{ url_for('yuklash') }}" class="{{ 'on' if ep.startswith('yuklash') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Excel юклаш</a>
+      <a href="{{ url_for('yuklash') }}" class="{{ 'on' if ep.startswith('yuklash') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>Excel юклаш</a>{% endif %}
+      {% if is_admin %}<div class="sep"></div>
+      <a href="{{ url_for('foydalanuvchilar') }}" class="{{ 'on' if ep=='foydalanuvchilar' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Фойдаланувчилар</a>{% endif %}
     </nav>
-    <div class="foot">{{ bugun|d }} · <a href="{{ url_for('logout') }}">Чиқиш</a></div>
+    <div class="foot"><div class="who" title="{{ ROL_NOMI[user.rol] }}">{{ user_nomi }} · <span class="mut">{{ ROL_NOMI[user.rol] }}</span></div>{{ bugun|d }} · <a href="{{ url_for('logout') }}">Чиқиш</a></div>
   </aside>
   <div class="content">
     <div class="topbar">
       <b style="margin-right:6px">🐑</b>
       {% for key, href, name, icon, on in menu %}<a href="{{ href }}" class="{{ 'on' if on }}">{{ name }}</a>{% endfor %}
-      <a href="{{ url_for('yangi') }}" class="{{ 'on' if ep in ('yangi','yozuv_tahrir') }}">+ Ёзиш</a>
-      <a href="{{ url_for('yuklash') }}" class="{{ 'on' if ep.startswith('yuklash') }}">Юклаш</a>
+      {% if can_write %}<a href="{{ url_for('yangi') }}" class="{{ 'on' if ep in ('yangi','yozuv_tahrir') }}">+ Ёзиш</a>
+      <a href="{{ url_for('yuklash') }}" class="{{ 'on' if ep.startswith('yuklash') }}">Юклаш</a>{% endif %}
+      {% if is_admin %}<a href="{{ url_for('foydalanuvchilar') }}" class="{{ 'on' if ep=='foydalanuvchilar' }}">Фойдаланувчилар</a>{% endif %}
+      <a href="{{ url_for('logout') }}">Чиқиш</a>
     </div>
     <main>
       {% with msgs = get_flashed_messages(with_categories=true) %}
@@ -48,5 +52,14 @@
 {% else %}
 {% block login %}{% endblock %}
 {% endif %}
+{% if csrf %}<script>
+// ҳар бир POST формага CSRF калитини қўшади
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if ((f.method || '').toLowerCase() === 'post' && !f.querySelector('input[name=_csrf]')) {
+    var i = document.createElement('input'); i.type = 'hidden'; i.name = '_csrf'; i.value = {{ csrf|tojson }}; f.appendChild(i);
+  }
+}, true);
+</script>{% endif %}
 </body>
 </html>
