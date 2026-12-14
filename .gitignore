@@ -19,3 +19,9 @@ venv/
 
 # GitHub yuklash uchun vaqtinchalik xabar
 commit_xabar.txt
+
+# kompyuterda: sayt serverga ko'chirilgani belgisi
+SERVERDA.txt
+
+# server holati hisoboti (12_server_holati.bat)
+server_holat.txt

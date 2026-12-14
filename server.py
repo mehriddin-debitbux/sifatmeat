@@ -20,6 +20,12 @@ def xato(matn):
         f.write(f"\n===== {dt.datetime.now():%d.%m.%Y %H:%M:%S}\n{matn}\n")
 
 
+def kut():
+    """Oyna ochiq bo'lsa (kompyuterda) — Enter kutadi; serverda (systemd) — kutmaydi."""
+    if sys.stdin and sys.stdin.isatty():
+        input("Enter bosing...")
+
+
 def quickedit_ochir():
     """Windows: konsol oynasiga sichqoncha bilan bosilsa (QuickEdit «belgilash» rejimi) dastur
     ekranga yozolmay to'xtab qoladi. Shu rejimni o'chiramiz."""
@@ -62,7 +68,7 @@ def main():
     except Exception as e:  # noqa
         xato(f"PostgreSQL bilan ulanib bo'lmadi: {e}\n"
              "config.ini dagi [postgres] parolini va PostgreSQL xizmati yoqilganini tekshiring.")
-        input("Enter bosing...")
+        kut()
         sys.exit(1)
     try:
         db.init_schema()   # янги жадваллар (масалан, сверка) бўлса қўшилади
@@ -85,18 +91,22 @@ def main():
     print("=" * 60)
     if "--brauzer" in sys.argv:
         threading.Timer(1.5, lambda: webbrowser.open(f"http://localhost:{port}")).start()
-    # IPv4 ва IPv6 (::1) — Cloudflare tunnel «localhost» ни ::1 деб очса ҳам ишлайди
-    listen = f"0.0.0.0:{port}"
-    try:
-        socket.socket(socket.AF_INET6, socket.SOCK_STREAM).close()
-        listen += f" [::]:{port}"
-    except OSError:
-        pass
+    host = db.cfg().get("web", "host", fallback="").strip()
+    if host:   # serverda: faqat 127.0.0.1 — tashqaridan faqat Cloudflare tunnel orqali
+        listen = f"{host}:{port}"
+    else:
+        # IPv4 ва IPv6 (::1) — Cloudflare tunnel «localhost» ни ::1 деб очса ҳам ишлайди
+        listen = f"0.0.0.0:{port}"
+        try:
+            socket.socket(socket.AF_INET6, socket.SOCK_STREAM).close()
+            listen += f" [::]:{port}"
+        except OSError:
+            pass
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         if s.connect_ex(("127.0.0.1", port)) == 0:
             xato(f"{port}-port band: sayt allaqachon ishlab turibdi (eski oyna yoki avtomatik ishga tushgan nusxa).\n"
                  "SAYT_kuy_baza.bat / 2_ishga_tushir.bat eskisini o'zi to'xtatadi — o'shalardan birini oching.")
-            input("Enter bosing...")
+            kut()
             sys.exit(1)
     serve(app, listen=listen, threads=8)
 
@@ -108,4 +118,4 @@ if __name__ == "__main__":
         raise
     except Exception:  # noqa
         xato("Server ishga tushmadi:\n" + traceback.format_exc())
-        input("Enter bosing...")
+        kut()

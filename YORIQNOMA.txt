@@ -77,3 +77,14 @@ GitHub
   8_github_yuklash.bat - loyihani https://github.com/mehriddin-debitbux/sifatmeat ga yuklaydi
                          (keyingi o'zgarishlarni yuklash uchun ham shu fayl)
   config.ini, Excel fayllar va zaxira nusxalar GitHub'ga yuklanmaydi (.gitignore).
+
+Server (sayt va Telegram bot serverda)
+-------------------------------------
+  10_serverga_kochirish.bat  - bir marta: baza, sozlamalar va botni serverga ko'chiradi, Cloudflare
+                              tunnelni serverga o'tkazadi. Server parolini bir marta so'raydi.
+  11_serverni_yangilash.bat  - kod o'zgarganda: faqat kodni serverga yuboradi (baza va bot
+                              ma'lumotlariga tegmaydi). Parol so'ramaydi.
+  Server manzili: config.ini -> [server]. Serverda: /opt/sifat (kuy_baza, kuy_bot, venv, zaxira).
+  Xizmatlar: sifat-sayt, sifat-bot, cloudflared. Baza zaxirasi har kuni 03:30, 30 kun saqlanadi.
+  Ko'chirilgandan keyin kompyuterda SERVERDA.txt paydo bo'ladi va kompyuterdagi sayt/bot
+  qayta yoqilmaydi (ikki nusxa bir-biriga xalaqit bermasligi uchun).

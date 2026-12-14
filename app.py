@@ -37,7 +37,9 @@ URINISH_MAX, BLOK_DAQIQA = 5, 15
 
 
 def mijoz_ip():
-    return request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+    # ProxyFix X-Forwarded-For'dan (Caddy yoki cloudflared qo'shgan) haqiqiy IP'ni oladi.
+    # Mijoz o'zi yuboradigan CF-Connecting-IP sarlavhasiga ishonilmaydi.
+    return request.remote_addr or "?"
 
 TOLOV_TURLARI = ["Банк", "Нахт", "Карта"]
 

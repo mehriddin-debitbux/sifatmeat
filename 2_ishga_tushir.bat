@@ -1,5 +1,12 @@
 @echo off
 chcp 65001 >nul
+if exist "%~dp0SERVERDA.txt" (
+  type "%~dp0SERVERDA.txt"
+  echo.
+  pause
+  exit /b
+)
+
 title KUY OPTOM BAZA - SAYT (localhost:5000)
 cd /d "%~dp0"
 set "PY=python"
