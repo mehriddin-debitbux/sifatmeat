@@ -16,10 +16,16 @@ if errorlevel 1 goto xato
 "%GIT%" remote remove origin >nul 2>&1
 "%GIT%" remote add origin %REPO%
 
+rem Telegram bot kodi: asl papka ..\kuy_bot, bu yerga faqat kod nusxalanadi (token, klientlar ma'lumoti va jurnalsiz)
+if exist "%~dp0..\kuy_bot\bot.py" (
+  if exist "%~dp0kuy_bot" rmdir /s /q "%~dp0kuy_bot"
+  robocopy "%~dp0..\kuy_bot" "%~dp0kuy_bot" *.py *.bat *.txt *.ttf *.jpg /S /XD __pycache__ "%~dp0..\kuy_bot\kuy_bot" /XF config.ini baza.json bot_log.txt izohlar.csv *_eski* /NFL /NDL /NJH /NJS /NP >nul
+)
+
 "%GIT%" add -A
-rem Xavfsizlik: config.ini (parollar) hech qachon yuklanmasin
-"%GIT%" rm --cached config.ini >nul 2>&1
-"%GIT%" ls-files --cached config.ini | findstr /I "config.ini" >nul
+rem Xavfsizlik: parollar, bot tokeni va klientlar ma'lumoti hech qachon yuklanmasin
+"%GIT%" rm --cached --ignore-unmatch -q config.ini kuy_bot/config.ini kuy_bot/baza.json kuy_bot/izohlar.csv kuy_bot/bot_log.txt >nul 2>&1
+"%GIT%" ls-files --cached | findstr /I /R "config\.ini$ baza\.json$ izohlar\.csv$ bot_log\.txt$" >nul
 if not errorlevel 1 goto parol
 
 "%GIT%" status --short
@@ -44,7 +50,7 @@ pause
 exit /b 0
 
 :parol
-echo XAVF: config.ini yuklanishga tayyorlanib qoldi - to'xtatildi. Hech narsa yuborilmadi.
+echo XAVF: maxfiy fayl (config.ini / baza.json) yuklanishga tayyorlanib qoldi - to'xtatildi. Hech narsa yuborilmadi.
 pause
 exit /b 1
 :xato

@@ -25,3 +25,9 @@ SERVERDA.txt
 
 # server holati hisoboti (12_server_holati.bat)
 server_holat.txt
+
+# Telegram bot (kuy_bot nusxasi): token va klientlar ma'lumoti yuklanmaydi
+kuy_bot/baza.json
+kuy_bot/izohlar.csv
+kuy_bot/bot_log.txt
+kuy_bot/*_eski*

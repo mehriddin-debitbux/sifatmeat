@@ -6,10 +6,34 @@
   <div class="row noprint">
     {% if can_write %}<a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Савдо') }}">+ Савдо</a>
     <a class="btn" href="{{ url_for('yangi', klient=k.nomi, turi='Тўлов') }}">+ Тўлов</a>{% endif %}
+    {% if can_write %}
+    <form method="post" action="{{ url_for('klient_yubor', kid=k.id) }}" style="display:inline">
+      {% for x, v in yub.args.items() %}<input type="hidden" name="{{ x }}" value="{{ v }}">{% endfor %}
+      <button class="btn sec" name="qayerga" value="klient" {{ 'disabled' if not yub.klient }}
+        title="{{ 'Ҳисоб (расм ва PDF) клиентга Telegram бот орқали' if yub.klient else 'Клиент Telegram ботга уланмаган' }}">📤 Клиентга юбориш</button>
+      <button class="btn sec" name="qayerga" value="nasiya" {{ 'disabled' if not yub.nasiya }}
+        title="{{ 'Ҳисоб расми NASIYA гуруҳига' if yub.nasiya else 'NASIYA гуруҳи уланмаган ёки клиент архивда' }}">👥 NASIYA гуруҳига</button>
+    </form>
+    {% endif %}
     <a class="btn sec" href="{{ url_for('eksport_klient', kid=k.id, **request.args) }}">⬇ Excel</a>
     <button class="btn sec" onclick="window.print()">🖨 Чоп этиш</button>
   </div>
 </div>
+{% if yub.oxirgi %}
+<div class="card noprint" style="padding:10px 16px;margin-bottom:12px">
+  <b class="small">Telegram орқали юборишлар:</b>
+  {% for n in yub.oxirgi %}
+  <div class="small" style="margin-top:4px">
+    {{ '⏳' if n.holat=='kutilmoqda' else ('✅' if n.holat=='yuborildi' else '⚠️') }}
+    {{ n.vaqt.strftime('%d.%m %H:%M') }} · {{ 'Клиентга' if n.qayerga=='klient' else 'NASIYA гуруҳига' }}
+    {% if n.dan or n.gacha %}({{ n.dan|d }} — {{ n.gacha|d }}){% endif %}
+    · <span class="mut">{{ n.ism or n.username or n.telefon or '' }}</span>
+    {% if n.holat=='kutilmoqda' %}<span class="mut">— юборилмоқда...</span>{% elif n.xabar %}<span class="mut">— {{ n.xabar }}</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if yub.oxirgi|selectattr('holat','equalto','kutilmoqda')|list %}<script>setTimeout(function(){ location.reload(); }, 5000);</script>{% endif %}
+{% endif %}
 <div class="kpis">
   <div class="kpi"><div class="ic red">💰</div><div><div class="l">Ҳозирги қарзи</div><div class="v {{ 'pos' if k.qarz > 0 else 'neg' }}">{{ k.qarz|n }}</div>{% if kurs.kurs %}<div class="s">≈ {{ k.qarz|usd }} (1 $ = {{ kurs.kurs|n(2) }})</div>{% endif %}</div></div>
   <div class="kpi"><div class="ic orange">📦</div><div><div class="l">Жами олган</div><div class="v">{{ k.kg|n(1) }} кг</div><div class="s">{{ k.summa|n }} сўм</div></div></div>

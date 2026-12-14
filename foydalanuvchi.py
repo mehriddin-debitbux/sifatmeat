@@ -57,6 +57,22 @@ ALTER TABLE yozuvlar   ADD COLUMN IF NOT EXISTS kiritgan_id    integer REFERENCE
 ALTER TABLE yozuvlar   ADD COLUMN IF NOT EXISTS ozgartirgan_id integer REFERENCES foydalanuvchilar(id);
 ALTER TABLE yozuvlar   ADD COLUMN IF NOT EXISTS ozgartirilgan  timestamptz;
 ALTER TABLE yuklashlar ADD COLUMN IF NOT EXISTS foydalanuvchi_id integer REFERENCES foydalanuvchilar(id);
+
+-- Saytdan «Клиентга юбориш» / «NASIYA гуруҳига» — navbatga yoziladi, Telegram bot o'zi yuboradi
+CREATE TABLE IF NOT EXISTS yuborish_navbati (
+    id               serial PRIMARY KEY,
+    vaqt             timestamptz NOT NULL DEFAULT now(),
+    klient_id        integer REFERENCES klientlar(id) ON DELETE CASCADE,
+    klient_nomi      text NOT NULL,
+    qayerga          text NOT NULL CHECK (qayerga IN ('klient','nasiya')),
+    dan              date,
+    gacha            date,
+    foydalanuvchi_id integer REFERENCES foydalanuvchilar(id),
+    holat            text NOT NULL DEFAULT 'kutilmoqda' CHECK (holat IN ('kutilmoqda','yuborildi','xato')),
+    xabar            text,
+    tugadi           timestamptz
+);
+CREATE INDEX IF NOT EXISTS yuborish_navbati_holat_ix ON yuborish_navbati (holat, id);
 """
 
 

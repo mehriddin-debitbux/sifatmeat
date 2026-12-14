@@ -407,6 +407,51 @@ def klient_yangi():
     return redirect(url_for("klientlar"))
 
 
+_BOT = {"mtime": None, "ulangan": set(), "nasiya": False}
+
+
+def bot_holati():
+    """Telegram bot ma'lumoti (kuy_bot/baza.json): botga ulangan klientlar va NASIYA guruhi bormi."""
+    yol = os.path.join(os.path.dirname(BASE), "kuy_bot", "baza.json")
+    try:
+        mt = os.path.getmtime(yol)
+        if mt != _BOT["mtime"]:
+            with open(yol, encoding="utf-8") as f:
+                b = json.load(f)
+            _BOT.update(mtime=mt, nasiya=bool(b.get("nasiya_guruh")),
+                        ulangan={(v.get("klient") or "").strip().lower() for v in b.get("klientlar", {}).values()
+                                 if v.get("klient") and not v.get("bosqich")})
+    except (OSError, ValueError):
+        pass
+    return _BOT
+
+
+@app.route("/klient/<int:kid>/yubor", methods=["POST"])
+@kerak("write")
+def klient_yubor(kid):
+    k = q("SELECT id, nomi, holat FROM klientlar WHERE id=%s", (kid,), one=True) or abort(404)
+    qayerga = request.form.get("qayerga")
+    bh = bot_holati()
+    args = {x: request.form.get(x) for x in ("dan", "gacha") if request.form.get(x)}
+    if qayerga == "klient" and k["nomi"].strip().lower() not in bh["ulangan"]:
+        flash("Бу клиент Telegram ботга уланмаган — юбориб бўлмайди.", "err")
+    elif qayerga == "nasiya" and (not bh["nasiya"] or k["holat"] == "Архив"):
+        flash("NASIYA гуруҳига юбориб бўлмайди (гуруҳ уланмаган ёки клиент архивда).", "err")
+    elif qayerga in ("klient", "nasiya"):
+        def sana(x):
+            try:
+                return dt.date.fromisoformat(args.get(x, ""))
+            except ValueError:
+                return None
+        with db.connect() as con:
+            con.execute("INSERT INTO yuborish_navbati (klient_id, klient_nomi, qayerga, dan, gacha, foydalanuvchi_id) "
+                        "VALUES (%s,%s,%s,%s,%s,%s)", (kid, k["nomi"], qayerga, sana("dan"), sana("gacha"), joriy()["id"]))
+            con.commit()
+        jurnal("Ҳисоб юборилди (сайт)", f"{k['nomi']} → {'клиентга' if qayerga == 'klient' else 'NASIYA гуруҳига'}")
+        flash("Ҳисоб бот орқали юборилмоқда — бир неча сонияда пастда натижаси чиқади.", "ok")
+    return redirect(url_for("klient", kid=kid, **args))
+
+
 @app.route("/klient/<int:kid>")
 def klient(kid):
     k = q("SELECT * FROM klient_qarzlari WHERE id=%s", (kid,), one=True) or abort(404)
@@ -436,8 +481,16 @@ def klient(kid):
                        "summa": [float(r["summa"] or 0) for r in oylik],
                        "tolangan": [float(r["tolangan"] or 0) for r in oylik],
                        "kg": [float(r["kg"] or 0) for r in oylik]}}
+    bh = bot_holati()
+    yuborish = {"klient": k["nomi"].strip().lower() in bh["ulangan"],
+                "nasiya": bh["nasiya"] and k["holat"] != "Архив",
+                "args": {x: request.args[x] for x in ("dan", "gacha") if request.args.get(x)},
+                "oxirgi": q("""SELECT n.*, f.ism, f.username, f.telefon FROM yuborish_navbati n
+                              LEFT JOIN foydalanuvchilar f ON f.id = n.foydalanuvchi_id
+                              WHERE n.klient_id=%s AND n.vaqt > now() - interval '3 days'
+                              ORDER BY n.id DESC LIMIT 5""", (kid,))}
     return render_template("klient.html", k=k, rows=rows, bosh=bosh, jami=jami, oxiri=oxiri,
-                           dan=dan, gacha=gacha, hammasi=hammasi, chart=chart)
+                           dan=dan, gacha=gacha, hammasi=hammasi, chart=chart, yub=yuborish)
 
 
 @app.route("/klient/<int:kid>/tahrir", methods=["GET", "POST"])
